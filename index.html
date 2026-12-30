@@ -365,7 +365,7 @@
   @media(min-width:700px){.app-shell{max-width:480px;border-left:1px solid rgba(255,255,255,.06);border-right:1px solid rgba(255,255,255,.06)}}
 
   
-  /* MY DESIRE 15-second opening screen */
+  /* MY DESIRE 5-second opening screen */
   #myDesireSplash{
     position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;
     align-items:center;justify-content:center;overflow:hidden;
@@ -2847,5 +2847,17 @@ function toggleCreateRecording(){
 </script>
 
   <script src="/interaction-boot.js" defer></script>
+
+<script>
+/* Remove the opening layer so it cannot intercept taps on the app. */
+(function finishMyDesireSplash(){
+  const splash = document.getElementById('myDesireSplash');
+  if (!splash) return;
+  window.setTimeout(() => {
+    splash.classList.add('leaving');
+    window.setTimeout(() => splash.remove(), 800);
+  }, 5000);
+})();
+</script>
 </body>
 </html>
