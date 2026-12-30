@@ -1,0 +1,2823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <title>MY DESIRE — Global Social Platform</title>
+  <meta name="theme-color" content="#050509" />
+  <meta name="application-name" content="MY DESIRE" />
+  <!-- Repaired source build: Supabase auth listener order, CDN fallback, safe auth guards. -->
+
+  <!-- Open Graph / WhatsApp Link Preview Metadata -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="My Desire" />
+  <meta property="og:title" content="MY DESIRE — Connect with the World" />
+  <meta property="og:description" content="A global place to connect, share videos, discover communities and communicate privately." />
+  <meta property="og:url" content="https://mydesirexyz.win/" />
+  <meta property="og:image" content="https://mydesirexyz.win/og-cover.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="MY DESIRE — Connect with the World" />
+  <meta name="twitter:description" content="A global place to connect, share videos, discover communities and communicate privately." />
+  <meta name="twitter:image" content="https://mydesirexyz.win/og-cover.jpg" />
+
+  <style>
+    :root {
+      --bg: #07090f;
+      --surface: #111625;
+      --surface-2: #192136;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #f59e0b;
+      --danger: #ef4444;
+      --success: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: #030408;
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+    }
+    .app-shell {
+      width: 100%;
+      max-width: none;
+      height: 100dvh;
+      min-height: 100dvh;
+      background: var(--bg);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+    .screen { display: none; flex: 1; overflow-y: auto; padding-bottom: 76px; }
+    .screen.active { display: flex; flex-direction: column; }
+
+    /* Top Bar */
+    .feed-top {
+      position: absolute; top: 0; left: 0; right: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 16px;
+      background: linear-gradient(to bottom, rgba(7,9,15,0.85), transparent);
+    }
+    .brand-badge { font-weight: 800; font-size: 15px; letter-spacing: 0.4px; color: var(--gold); }
+    .feed-tabs { display: flex; gap: 14px; }
+    .feed-tab {
+      background: none; border: none; color: var(--muted); font-weight: 700; font-size: 15px; cursor: pointer;
+      padding-bottom: 4px;
+    }
+    .feed-tab.active { color: #fff; border-bottom: 2px solid var(--gold); }
+    .pill-btn {
+      background: rgba(17,22,37,0.82); border: 1px solid var(--border); color: var(--text);
+      padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+
+    /* Reel Stage */
+    .reel-stage {
+      position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end;
+      overflow: hidden; user-select: none;
+    }
+    canvas#reelCanvas {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1;
+    }
+    img#reelPhotoBg {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; display: none;
+    }
+    .reel-gradient {
+      position: absolute; inset: 0; z-index: 2; pointer-events: none;
+      /* Keep the video bright; retain a restrained fade only behind the text. */
+      background: linear-gradient(to top, rgba(7,9,15,0.88) 0%, rgba(7,9,15,0.12) 35%, rgba(7,9,15,0) 72%);
+    }
+    .reel-overlay {
+      position: relative; z-index: 5; display: flex; align-items: flex-end; justify-content: space-between;
+      padding: 16px 14px 86px; gap: 12px;
+    }
+    .reel-meta { flex: 1; }
+    .match-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fcd34d; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      margin-bottom: 8px; cursor: pointer;
+    }
+    .creator-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .creator-handle { font-weight: 700; font-size: 15px; cursor: pointer; }
+    .follow-mini {
+      background: var(--accent); color: #04101d; border: none; border-radius: 999px;
+      padding: 3px 10px; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .follow-mini.following { background: rgba(255,255,255,0.16); color: #fff; }
+    .reel-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; line-height: 1.3; }
+    .reel-desc { font-size: 13px; color: #cbd5e1; line-height: 1.35; margin-bottom: 8px; }
+    .cc-box {
+      background: rgba(0,0,0,0.72); border-left: 3px solid var(--gold);
+      padding: 6px 10px; border-radius: 8px; font-size: 12px; color: #f8fafc; margin-bottom: 8px;
+    }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag-pill {
+      font-size: 11px; color: var(--accent); background: rgba(56,189,248,0.12);
+      padding: 3px 8px; border-radius: 999px;
+    }
+
+    /* Side Action Rail */
+    .action-rail { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .rail-btn {
+      background: rgba(17,22,37,0.75); border: 1px solid var(--border); color: #fff;
+      width: 46px; height: 46px; border-radius: 50%; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; cursor: pointer; font-size: 17px;
+    }
+    .rail-btn.liked { border-color: #f43f5e; background: rgba(244,63,94,0.22); color: #fda4af; }
+    .rail-btn.saved { border-color: var(--gold); background: rgba(245,158,11,0.22); color: #fcd34d; }
+    .rail-label { font-size: 11px; color: var(--muted); margin-top: 2px; text-align: center; }
+
+    /* Reel switcher bar */
+    .reel-nav-strip {
+      position: absolute; top: 56px; left: 14px; right: 14px; z-index: 15;
+      display: flex; gap: 4px;
+    }
+    .seg { flex: 1; height: 3px; background: rgba(255,255,255,0.22); border-radius: 99px; cursor: pointer; }
+    .seg.active { background: var(--gold); }
+
+    /* Standard Section Headers & Cards */
+    .page-header {
+      padding: 18px 16px 12px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .page-header h2 { font-size: 19px; font-weight: 800; }
+    .pad { padding: 14px 16px; }
+    .input, select, textarea {
+      width: 100%; background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      padding: 10px 12px; border-radius: 12px; font-size: 14px; outline: none;
+    }
+    .chip-scroll { display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px; }
+    .chip {
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer;
+    }
+    .chip.active { background: var(--accent); color: #04101d; border-color: var(--accent); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 16px 16px; }
+    .reel-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; min-height: 150px;
+      overflow: hidden;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px; margin-bottom: 12px;
+    }
+    .btn-primary {
+      width: 100%; background: linear-gradient(135deg, var(--accent), #0284c7); color: #04101d;
+      border: none; border-radius: 12px; padding: 12px; font-weight: 800; font-size: 14px; cursor: pointer;
+    }
+    .btn-secondary {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      border-radius: 10px; padding: 8px 12px; font-weight: 700; font-size: 12px; cursor: pointer;
+    }
+    .btn-danger {
+      background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5;
+      border-radius: 10px; padding: 8px 12px; font-weight: 700; font-size: 12px; cursor: pointer;
+    }
+
+    /* Photo Upload Box in Create Studio */
+    .photo-dropzone {
+      border: 1.5px dashed rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.06);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      cursor: pointer;
+      display: block;
+    }
+    .photo-preview-wrap {
+      position: relative;
+      margin-top: 10px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      display: none;
+    }
+    .photo-preview-wrap img {
+      width: 100%;
+      max-height: 240px;
+      object-fit: cover;
+      display: block;
+    }
+    .remove-photo-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(7, 9, 15, 0.85);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: absolute; bottom: 0; left: 0; right: 0; height: 68px; z-index: 30;
+      background: rgba(11, 15, 26, 0.96); border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-around;
+    }
+    .nav-item {
+      background: none; border: none; color: var(--muted); display: flex; flex-direction: column;
+      align-items: center; gap: 3px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .nav-item.active { color: var(--gold); }
+    .create-pill {
+      background: linear-gradient(135deg, var(--gold), #f97316); color: #07090f;
+      padding: 8px 16px; border-radius: 12px; font-size: 18px; font-weight: 900;
+    }
+
+    /* Modal / Drawer */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 9999; padding: 12px 0 env(safe-area-inset-bottom);
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      width: 100%; max-height: calc(92dvh - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; background: #111625;
+      border-top: 1px solid var(--border); border-radius: 20px 20px 0 0; padding: 18px 16px 24px;
+    }
+    .toast {
+      position: absolute; top: 68px; left: 50%; transform: translateX(-50%); z-index: 60;
+      background: #0f172a; border: 1px solid var(--accent); color: #fff;
+      padding: 8px 14px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      display: none; white-space: nowrap;
+    }
+    pre.code-box {
+      background: #06080f; border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; font-size: 11px; color: #93c5fd; overflow-x: auto; margin-top: 8px;
+    }
+    /* Mobile playback and full-screen layout fixes */
+    .app-shell { padding-bottom: env(safe-area-inset-bottom); }
+    .screen { min-height: 0; overscroll-behavior: contain; }
+    .screen.active { min-height: 0; }
+    .reel-stage { min-height: 0; }
+    .bottom-nav { padding-bottom: env(safe-area-inset-bottom); height: calc(68px + env(safe-area-inset-bottom)); }
+    .input, select, textarea, button { touch-action: manipulation; }
+    .input, select, textarea { font-size: 16px; }
+    #reelVideoBg { background: #000; object-fit: contain !important; }
+    .live-preview { width:100%; aspect-ratio:9/16; max-height:55vh; background:#000; object-fit:cover; border-radius:14px; }
+    .upload-progress { height:8px; border-radius:99px; overflow:hidden; background:#263247; margin-top:10px; display:none; }
+    .upload-progress > div { height:100%; width:0%; background:linear-gradient(90deg,#38bdf8,#10b981); transition:width .2s; }
+    .live-stream-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px; border:1px solid var(--border); border-radius:12px; margin-top:8px; background:var(--surface-2); }
+    .live-stream-row small { color:var(--muted); display:block; margin-top:3px; }
+    .live-viewer-video { width:100%; max-height:58vh; aspect-ratio:9/16; background:#000; object-fit:contain; border-radius:14px; }
+    .live-status { color:var(--muted); font-size:12px; margin-top:8px; line-height:1.5; }
+
+    /* YouTube-style Watch experience; the existing vertical Reels screen remains Shorts. */
+    .watch-topbar{position:sticky;top:0;z-index:25;background:rgba(7,9,15,.97);border-bottom:1px solid var(--border);padding:13px 15px;display:flex;align-items:center;gap:10px}
+    .watch-logo{font-size:19px;font-weight:900;letter-spacing:-.7px;color:#fff;white-space:nowrap}.watch-logo span{color:var(--danger)}
+    .watch-search{display:flex;flex:1;min-width:0;gap:6px}.watch-search input{min-width:0;flex:1;background:#171d2b;border:1px solid var(--border);color:#fff;border-radius:999px;padding:10px 14px;font-size:14px;outline:none}
+    .watch-search button{border:0;border-radius:50%;width:40px;height:40px;background:var(--surface-2);color:#fff;font-size:17px}
+    .watch-filters{display:flex;gap:8px;overflow-x:auto;padding:11px 14px;scrollbar-width:none}.watch-filters button{white-space:nowrap;border:0;border-radius:8px;padding:7px 12px;background:var(--surface-2);color:#e5e7eb;font-size:12px;font-weight:700}.watch-filters button.active{background:#f8fafc;color:#111827}
+    .watch-player-wrap{padding:0 0 12px}.watch-player{width:100%;aspect-ratio:16/9;background:#000;display:block;object-fit:contain}.watch-player-info{padding:12px 15px}.watch-player-title{font-size:17px;line-height:1.35;font-weight:800;margin-bottom:8px}.watch-channel-row{display:flex;align-items:center;gap:10px;margin-top:10px}.watch-avatar{width:38px;height:38px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;font-weight:800;color:var(--gold)}.watch-channel-name{font-size:13px;font-weight:800}.watch-subline{font-size:11px;color:var(--muted);margin-top:3px}.watch-action{margin-left:auto;border:0;border-radius:999px;padding:8px 13px;background:#f8fafc;color:#111827;font-weight:800;font-size:12px}
+    .watch-section-title{font-size:17px;font-weight:850;padding:15px 14px 10px}.watch-video-list{display:flex;flex-direction:column;gap:18px;padding:0 0 20px}.watch-video-card{cursor:pointer}.watch-thumb{width:100%;aspect-ratio:16/9;background:#141a27;position:relative;overflow:hidden}.watch-thumb img,.watch-thumb video{width:100%;height:100%;object-fit:cover;display:block}.watch-play-mark{position:absolute;right:10px;bottom:9px;background:#000b;color:white;border-radius:5px;padding:4px 7px;font-size:12px}.watch-card-meta{display:flex;gap:10px;padding:10px 13px}.watch-card-avatar{flex:0 0 38px;width:38px;height:38px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;color:var(--gold);font-weight:800}.watch-card-copy{min-width:0;flex:1}.watch-card-title{font-size:14px;font-weight:800;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.watch-card-sub{font-size:12px;color:var(--muted);margin-top:5px}.watch-empty{margin:20px 14px;padding:28px 18px;text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:15px;color:var(--muted);line-height:1.5}.watch-empty strong{display:block;color:#fff;font-size:16px;margin-bottom:7px}
+    @media(min-width:700px){.watch-video-list{display:grid;grid-template-columns:1fr 1fr;gap:18px 12px;padding:0 12px 20px}.watch-topbar{padding-left:16px;padding-right:16px}}
+
+    @media (min-width: 700px) {
+      .app-shell { max-width: 560px; margin: 0 auto; border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+    }
+  
+    /* Private membership gate */
+    #authGate{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,#07111f 0%,#101a2c 55%,#07111f 100%);overflow-y:auto}
+    #authGate .gate-card{width:100%;max-width:440px;background:#111625;border:1px solid rgba(245,158,11,.35);border-radius:20px;padding:24px;text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.4)}
+    #authGate .gate-brand{font-size:22px;font-weight:900;letter-spacing:.5px;color:var(--gold);margin-bottom:8px}
+    #authGate .gate-copy{font-size:13px;color:var(--muted);line-height:1.6;margin:10px 0 18px}
+    #authGate .gate-action{width:100%;margin-top:8px}
+    #authGate .gate-status{font-size:12px;color:#fcd34d;margin-top:12px;line-height:1.5}
+    /* Final Shorts visibility and playback safeguards */
+    #screen-home .reel-stage .action-rail { position: relative; z-index: 9; flex: 0 0 auto; display:flex !important; visibility:visible !important; opacity:1 !important; }
+    #screen-home .reel-stage .action-rail > div { display:flex; flex-direction:column; align-items:center; min-width:46px; }
+    #screen-home #likeBtn { display:flex !important; visibility:visible !important; opacity:1 !important; pointer-events:auto !important; color:#fff; font-size:25px; font-weight:900; }
+    #screen-home #likeBtn.liked { color:#fb7185; border-color:#fb7185; }
+    #screen-home #likeCount { display:block !important; color:#fff; font-weight:800; }
+    #screen-home #reelVideoBg { position:absolute; inset:0; width:100%; height:100%; z-index:1; display:none; object-fit:cover !important; background:#000; pointer-events:none; }
+    #screen-home .reel-stage { touch-action:none; }
+    #screen-home .reel-stage > video { pointer-events:none; }
+    #shortsPlayOverlay { position:absolute; z-index:7; left:50%; top:50%; transform:translate(-50%,-50%); border:1px solid rgba(255,255,255,.65); border-radius:999px; width:66px; height:66px; background:rgba(0,0,0,.58); color:#fff; font-size:27px; display:none; align-items:center; justify-content:center; cursor:pointer; }
+
+
+
+  /* GEMINI ADVANCED VISUAL REDESIGN — V10 backend and screen IDs retained */
+  :root{
+    --bg:#050509;--surface:#111116;--surface-2:#1b1b23;--border:rgba(255,255,255,.12);
+    --text:#fff;--muted:#a1a1aa;--accent:#25f4ee;--gold:#facc15;--danger:#fe2c55;--success:#34d399;
+  }
+  body{background:#000;}
+  .app-shell{max-width:480px;background:#000;border:0;box-shadow:0 0 55px rgba(0,0,0,.65)}
+  .screen{background:#050507;scrollbar-width:none}
+  .screen::-webkit-scrollbar{display:none}
+  .feed-top{padding:15px 13px 20px;background:linear-gradient(180deg,rgba(0,0,0,.82),rgba(0,0,0,.05));}
+  .brand-badge{font-size:14px;font-weight:950;letter-spacing:.8px;color:#fff;text-shadow:0 2px 12px #000}
+  .brand-badge:after{content:' ✦';color:#facc15}
+  .feed-tabs{gap:17px}
+  .feed-tab{font-size:13px;font-weight:800;color:rgba(255,255,255,.62);text-shadow:0 1px 8px #000}
+  .feed-tab.active{color:#fff;border-bottom:2px solid #fe2c55}
+  .pill-btn{background:rgba(0,0,0,.48);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:999px;padding:6px 9px}
+  .reel-stage{background:#000}
+  .reel-gradient{background:linear-gradient(180deg,rgba(0,0,0,.18) 0%,transparent 28%,rgba(0,0,0,.05) 48%,rgba(0,0,0,.82) 100%)}
+  .reel-overlay{padding:16px 12px calc(90px + env(safe-area-inset-bottom));gap:10px}
+  .match-chip{background:rgba(0,0,0,.42);border:1px solid rgba(250,204,21,.55);color:#fde68a;backdrop-filter:blur(10px)}
+  .creator-handle{font-size:14px;text-shadow:0 2px 8px #000}
+  .follow-mini{background:#fe2c55;color:#fff;border-radius:8px;padding:5px 12px;font-size:11px;box-shadow:0 3px 14px rgba(254,44,85,.25)}
+  .reel-title{font-size:16px;text-shadow:0 2px 9px #000}
+  .reel-desc{font-size:13px;color:#f4f4f5;text-shadow:0 2px 8px #000}
+  .cc-box{background:rgba(0,0,0,.52);border-left:3px solid #facc15;backdrop-filter:blur(8px);border-radius:8px}
+  .tag-pill{background:rgba(37,244,238,.13);color:#7ffaf5;border:1px solid rgba(37,244,238,.2)}
+  .action-rail{gap:13px}
+  .rail-btn{width:44px;height:44px;background:rgba(0,0,0,.38);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.2);box-shadow:0 5px 18px rgba(0,0,0,.22)}
+  .rail-btn.liked{background:rgba(254,44,85,.22);border-color:#fe2c55;color:#ff7893}
+  .rail-btn.saved{background:rgba(250,204,21,.2);border-color:#facc15;color:#fde68a}
+  .rail-label{color:#fff;text-shadow:0 1px 5px #000;font-weight:700}
+  .reel-nav-strip{top:58px;left:14px;right:14px;gap:4px}
+  .seg{height:2px;background:rgba(255,255,255,.28)}.seg.active{background:#fff}
+  .bottom-nav{height:calc(66px + env(safe-area-inset-bottom));padding:5px 3px env(safe-area-inset-bottom);background:rgba(8,8,11,.94);backdrop-filter:blur(18px);border-top:1px solid rgba(255,255,255,.12)}
+  .nav-item{color:#a1a1aa;font-size:10px;font-weight:800;gap:4px;min-width:0;flex:1 1 0;padding-left:1px;padding-right:1px;white-space:nowrap}
+  .nav-item>span:first-child{font-size:20px;line-height:1.05}
+  .nav-item.active{color:#fff}
+  .nav-item.active>span:first-child{filter:drop-shadow(0 0 7px rgba(37,244,238,.35))}
+  .create-pill{width:44px;height:30px;padding:0;display:grid;place-items:center;border-radius:8px;background:#fff;color:#111;box-shadow:-3px 0 0 #25f4ee,3px 0 0 #fe2c55;font-size:23px}
+  .page-header{background:linear-gradient(90deg,rgba(254,44,85,.1),transparent);border-bottom-color:rgba(255,255,255,.09)}
+  .card,.reel-card{background:linear-gradient(145deg,#15151c,#0d0d12);border-color:rgba(255,255,255,.11);border-radius:17px;box-shadow:0 8px 28px rgba(0,0,0,.2)}
+  .btn-primary{background:linear-gradient(100deg,#fe2c55,#d91d68);color:#fff;border-radius:13px;box-shadow:0 7px 22px rgba(254,44,85,.2)}
+  .btn-secondary{background:#202027;border-color:rgba(255,255,255,.13);border-radius:12px}
+  .input,select,textarea{background:#15151b;border-color:rgba(255,255,255,.13);border-radius:12px;color:#fff}
+  .chip{background:#18181f;border-color:rgba(255,255,255,.12);color:#c4c4cc}
+  .chip.active{background:#fe2c55;border-color:#fe2c55;color:#fff}
+  .modal-sheet{background:#111116;border-color:rgba(255,255,255,.14)}
+  #authGate{background:radial-gradient(circle at 25% 20%,rgba(168,85,247,.25),transparent 38%),radial-gradient(circle at 80% 70%,rgba(254,44,85,.2),transparent 42%),#07070b}
+  #authGate .gate-card{background:rgba(18,18,25,.94);backdrop-filter:blur(18px);border-color:rgba(250,204,21,.42);border-radius:24px}
+  #authGate .gate-brand{color:#facc15;letter-spacing:1.2px}
+  .live-preview{border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 35px rgba(0,0,0,.35)}
+  @media(min-width:700px){.app-shell{max-width:480px;border-left:1px solid rgba(255,255,255,.06);border-right:1px solid rgba(255,255,255,.06)}}
+
+  
+  /* MY DESIRE 15-second opening screen */
+  #myDesireSplash{
+    position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;overflow:hidden;
+    background:
+      radial-gradient(circle at 25% 25%,rgba(168,85,247,.42),transparent 42%),
+      radial-gradient(circle at 78% 70%,rgba(254,44,85,.32),transparent 42%),
+      radial-gradient(circle at 50% 48%,#172554,#050509 78%);
+    opacity:1;visibility:visible;transition:opacity .7s ease,visibility .7s ease;
+    /* CSS failsafe: dismiss the welcome overlay even if the inline timer is blocked. */
+    animation:myDesireSplashFailsafe .7s ease 5s forwards;
+  }
+  @keyframes myDesireSplashFailsafe{
+    0%{opacity:1;visibility:visible;pointer-events:auto}
+    100%{opacity:0;visibility:hidden;pointer-events:none}
+  }
+  #myDesireSplash.leaving{opacity:0;visibility:hidden;pointer-events:none}
+  #myDesireSplash .splash-mark{
+    width:116px;height:116px;filter:drop-shadow(0 0 22px rgba(37,244,238,.45));
+    animation:myDesireRoll 2.2s cubic-bezier(.4,0,.2,1) infinite;
+  }
+  #myDesireSplash .splash-name{
+    margin-top:20px;font-size:36px;line-height:1.1;font-weight:950;
+    letter-spacing:-1.2px;color:#fff;text-shadow:0 3px 20px #000;
+  }
+  #myDesireSplash .splash-name span{color:#facc15}
+  #myDesireSplash .splash-tagline{margin-top:10px;color:#fff;font-size:13px;
+    font-style:italic;letter-spacing:1.1px}
+  #myDesireSplash .splash-caption{margin-top:28px;color:#7ffaf5;font-size:11px;
+    font-weight:800;letter-spacing:2px;text-transform:uppercase}
+  #myDesireSplash .splash-loader{width:116px;height:3px;margin-top:25px;
+    background:rgba(255,255,255,.18);border-radius:9px;overflow:hidden}
+  #myDesireSplash .splash-loader span{display:block;height:100%;width:0;
+    background:linear-gradient(90deg,#25f4ee,#fe2c55,#facc15);
+    animation:myDesireLoad 5s linear forwards}
+  @keyframes myDesireRoll{
+    0%{transform:rotateY(0deg) rotateZ(0deg) scale(.94)}
+    50%{transform:rotateY(180deg) rotateZ(180deg) scale(1.04)}
+    100%{transform:rotateY(360deg) rotateZ(360deg) scale(.94)}
+  }
+  @keyframes myDesireLoad{to{width:100%}}
+  @media(prefers-reduced-motion:reduce){
+    #myDesireSplash .splash-mark{animation:myDesireRoll 8s linear infinite}
+  }
+
+  </style>
+<meta name="application-name" content="My Desire Social v10"><meta name="description" content="My Desire social video, community and live streaming platform.">
+
+<style id="mydesire-profile-screen-repair">
+/* Isolated ME screen repair: keep other app screens unchanged. */
+.app-shell { position: relative !important; }
+#screen-profile { display:none !important; position:absolute !important; top:0 !important; left:0 !important; right:0 !important; bottom:calc(68px + env(safe-area-inset-bottom)) !important; width:auto !important; height:auto !important; min-width:0 !important; min-height:0 !important; max-width:none !important; overflow-x:hidden !important; overflow-y:auto !important; padding:0 0 18px !important; z-index:30 !important; background:#050507 !important; flex:none !important; }
+#screen-profile.active { display:block !important; }
+#screen-profile > .page-header, #screen-profile > .pad { display:block !important; width:100% !important; max-width:none !important; min-width:0 !important; height:auto !important; overflow:visible !important; }
+#screen-profile > .pad { padding:14px 16px 24px !important; }
+#screen-profile .card { display:block; width:100%; }
+.bottom-nav { z-index:50 !important; }
+</style>
+</head>
+<body>
+
+<div id="myDesireSplash" role="status" aria-label="MY DESIRE is starting">
+  <svg class="splash-mark" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="MY DESIRE logo">
+    <defs>
+      <linearGradient id="myDesireSplashGrad" x1="12" y1="10" x2="108" y2="110" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#ff2e63"/>
+        <stop offset="32%" stop-color="#ff8a00"/>
+        <stop offset="65%" stop-color="#a855f7"/>
+        <stop offset="100%" stop-color="#00d2ff"/>
+      </linearGradient>
+    </defs>
+    <path d="M32 16C22 10 10 17.2 10 28.8V91.2C10 102.8 22 110 32 104L96 72.8C106.5 67.6 106.5 52.4 96 47.2L32 16Z" fill="url(#myDesireSplashGrad)"/>
+    <path d="M43 38C40 36.3 36 38.5 36 42V78C36 81.5 40 83.7 43 82L75 64C78 62.3 78 57.7 75 56L43 38Z" fill="#fff"/>
+  </svg>
+  <div class="splash-name">My <span>Desire</span></div>
+  <div class="splash-tagline">...Connect, Share, Grow</div>
+  <div class="splash-caption">A Global Place to Connect, Share and Grow</div>
+  <div class="splash-loader"><span></span></div>
+</div>
+
+<div class="app-shell">
+  <div id="toast" class="toast"></div>
+  <div id="authGate" aria-live="polite">
+    <div class="gate-card">
+      <div class="gate-brand">MY DESIRE</div>
+      <h2 id="authGateTitle">A world of connection</h2>
+      <p id="authGateMessage" class="gate-copy">Sign in or create a free account to connect with people, discover content and join communities around the world.</p>
+      <div id="authGateActions"><button class="btn-primary gate-action" onclick="openAccount()">Connect / Log in</button></div>
+    </div>
+  </div>
+
+  <!-- YOUTUBE-STYLE WATCH HOME -->
+  <section id="screen-watch" class="screen active">
+    <div class="watch-topbar">
+      <div class="watch-logo">▶ <span>my</span>desire</div>
+      <div class="watch-search"><input id="watchSearch" type="search" placeholder="Search videos, creators and topics" oninput="renderWatchPage()" /><button aria-label="Search" onclick="renderWatchPage()">⌕</button></div>
+      <button class="pill-btn" onclick="openAccount()" aria-label="Account">◉</button>
+    </div>
+    <div class="watch-filters" id="watchFilters">
+      <button class="active" onclick="setWatchFilter('all',this)">All</button>
+      <button onclick="switchScreen('home')">Shorts</button>
+      <button onclick="setWatchFilter('recent',this)">Recently uploaded</button>
+    </div>
+    <div id="watchPlayerArea"></div>
+    <div class="watch-section-title" id="watchListHeading">Videos for you</div>
+    <div class="watch-video-list" id="watchVideoList"></div>
+  </section>
+
+  <!-- SHORTS: existing vertical feed is preserved -->
+  <section id="screen-home" class="screen" style="padding-bottom:0;">
+    <div class="feed-top">
+      <span class="brand-badge">MY DESIRE</span>
+      <div class="feed-tabs">
+        <button class="feed-tab active" id="tab-foryou" onclick="setFeedMode('foryou')">For You</button>
+        <button class="feed-tab" id="tab-following" onclick="setFeedMode('following')">Following</button>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="pill-btn" onclick="openAccount()" id="accountPill">Log in</button>
+        <button class="pill-btn" onclick="toggleCC()">CC</button>
+        <button class="pill-btn" onclick="prevReel()">↑</button>
+        <button class="pill-btn" onclick="nextReel()">↓</button>
+      </div>
+    </div>
+
+    <div class="reel-nav-strip" id="reelSegments"></div>
+
+    <div class="reel-stage" ondblclick="doubleTapLike()">
+      <canvas id="reelCanvas"></canvas>
+      <img id="reelPhotoBg" alt="Reel photo" />
+      <video id="reelVideoBg" playsinline webkit-playsinline autoplay muted loop preload="auto" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;display:none;background:#000;"></video>
+      <div class="reel-gradient"></div>
+
+      <div class="reel-overlay">
+        <div class="reel-meta">
+          <div class="match-chip" onclick="openMatchModal()">✨ <span id="reelMatchScore">96% Desire Match</span></div>
+          <div class="creator-row">
+            <span class="creator-handle" id="reelCreator">@amara.builds</span>
+            <button class="follow-mini" id="reelFollowBtn" onclick="toggleFollowCurrent()">Follow</button>
+          </div>
+          <div class="reel-title" id="reelTitle">One Desire at a Time</div>
+          <div class="reel-desc" id="reelDesc">Clarity beats noise. Pick one meaningful goal and give it 30 focused minutes today.</div>
+          <div class="cc-box" id="reelCC">“You don't need ten plans—you need one honest commitment.”</div>
+          <div class="tag-row" id="reelTags"></div>
+        </div>
+
+        <div class="action-rail">
+          <div>
+            <button class="rail-btn" id="shortsSoundBtn" onclick="toggleShortsSound()" aria-label="Turn sound on" title="Turn sound on">🔇</button>
+            <div class="rail-label" id="shortsSoundLabel">Muted</div>
+          </div>
+          <div>
+            <button class="rail-btn" id="likeBtn" onclick="toggleLikeCurrent()">♥</button>
+            <div class="rail-label" id="likeCount">128</div>
+            <div class="rail-label">Like</div>
+          </div>
+          <div>
+            <button class="rail-btn" onclick="openCommentsModal()">💬</button>
+            <div class="rail-label" id="commentCount">14</div>
+          </div>
+          <div>
+            <button class="rail-btn" id="saveBtn" onclick="toggleSaveCurrent()">🔖</button>
+            <div class="rail-label">Save</div>
+          </div>
+          <div>
+            <button class="rail-btn" onclick="openShareModal()">↗</button>
+            <div class="rail-label">Share</div>
+          </div>
+          <div>
+            <button class="rail-btn" onclick="openSafetyModal()">•••</button>
+            <div class="rail-label">More</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. DISCOVER -->
+  <section id="screen-discover" class="screen">
+    <div class="page-header">
+      <h2>Discover the World</h2>
+      <select id="discoverSort" style="width:auto; padding:6px 10px; font-size:12px;" onchange="renderDiscover()">
+        <option value="match">Desire Match</option>
+        <option value="likes">Most Liked</option>
+        <option value="comments">Most Discussed</option>
+      </select>
+    </div>
+    <div class="pad" style="padding-bottom:4px;">
+      <input class="input" id="discoverSearch" placeholder="Search people, videos, communities or #hashtags..." oninput="renderDiscover()" />
+    </div>
+    <div class="chip-scroll" id="categoryChips"></div>
+    <div class="grid-2" id="discoverGrid"></div>
+  </section>
+
+  <!-- 3. CREATE STUDIO -->
+  <section id="screen-create" class="screen">
+    <div class="page-header">
+      <h2>Create Studio</h2>
+      <span class="tag-pill">Photo + Video</span>
+    </div>
+    <div class="pad">
+      <!-- Independent phone camera: not connected to LiveKit -->
+      <div class="card" id="createCameraCard">
+        <div style="font-weight:800;margin-bottom:6px;">📷 Open Phone Camera</div>
+        <p style="font-size:12px;color:var(--muted);margin:0 0 12px;">Choose the phone camera directly. Photo/video capture here is independent of Live Studio and LiveKit.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button type="button" class="btn-primary" onclick="openCreateNativeCamera('photo','environment')">📷 Take Photo · Rear</button>
+          <button type="button" class="btn-secondary" onclick="openCreateNativeCamera('photo','user')">🤳 Take Photo · Front</button>
+          <button type="button" class="btn-primary" onclick="openCreateNativeCamera('video','environment')">🎥 Record Video · Rear</button>
+          <button type="button" class="btn-secondary" onclick="openCreateNativeCamera('video','user')">🎥 Record Video · Front</button>
+        </div>
+        <input id="createPhotoRearCapture" type="file" accept="image/*" capture="environment" hidden onchange="handlePhotoPick(event)">
+        <input id="createPhotoFrontCapture" type="file" accept="image/*" capture="user" hidden onchange="handlePhotoPick(event)">
+        <input id="createVideoRearCapture" type="file" accept="video/*" capture="environment" hidden onchange="handlePhotoPick(event)">
+        <input id="createVideoFrontCapture" type="file" accept="video/*" capture="user" hidden onchange="handlePhotoPick(event)">
+        <details style="margin-top:12px;">
+          <summary style="cursor:pointer;font-size:12px;color:var(--muted);">Use in-page camera preview instead</summary>
+          <div style="display:flex;gap:8px;margin:10px 0;">
+            <button type="button" class="btn-secondary" onclick="startCreateCamera('user')" style="flex:1;">Start Front Preview</button>
+            <button type="button" class="btn-secondary" onclick="startCreateCamera('environment')" style="flex:1;">Start Rear Preview</button>
+          </div>
+          <video id="createCameraVideo" playsinline autoplay muted style="display:none;width:100%;max-height:340px;object-fit:contain;background:#050505;border-radius:12px;"></video>
+          <div id="createCameraHint" style="padding:14px;text-align:center;border-radius:10px;background:var(--surface-2);font-size:12px;color:var(--muted);">In-page preview requires camera permission on the HTTPS website.</div>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+            <button type="button" class="btn-primary" id="createTakePhotoBtn" onclick="captureCreatePhoto()" disabled style="flex:1;">Capture Preview</button>
+            <button type="button" class="btn-secondary" id="createRecordBtn" onclick="toggleCreateRecording()" disabled style="flex:1;">● Record Preview</button>
+            <button type="button" class="btn-secondary" id="createStopCameraBtn" onclick="stopCreateCamera()" style="flex:1;">Stop Preview</button>
+          </div>
+        </details>
+        <div id="createCameraStatus" class="live-status" aria-live="polite"></div>
+      </div>
+
+      <!-- Android Photo Picker & Live Preview -->
+      <div class="card">
+        <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:8px;">Upload Photo from Phone (Optional)</label>
+        <label for="createPhotoInput" class="photo-dropzone">
+          <div style="font-size:22px; margin-bottom:4px;">🖼️</div>
+          <div style="font-weight:800; font-size:13px; color:var(--accent);">Tap to Pick a Photo or Video from Gallery</div>
+          <div style="font-size:11px; color:var(--muted); margin-top:2px;">Photos and videos • Preview before publishing</div>
+        </label>
+        <input id="createPhotoInput" type="file" accept="image/*,video/*" style="display:none;" onchange="handlePhotoPick(event)" />
+
+        <div class="photo-preview-wrap" id="photoPreviewWrap">
+          <img id="photoPreviewImg" alt="Selected preview" />
+          <button type="button" class="remove-photo-btn" onclick="clearPickedPhoto()">✕ Remove Photo</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:6px;">Fallback Visual Scene Style (if no photo picked)</label>
+        <select id="createScene">
+          <option value="aurora">01 • Northern Clarity (Aurora Wave)</option>
+          <option value="sunrise">02 • Morning Discipline (Golden Horizon)</option>
+          <option value="pulse">03 • Deep Focus (Geometric Pulse)</option>
+          <option value="ember">04 • Creative Spark (Warm Ember)</option>
+          <option value="ocean">05 • Calm Momentum (Midnight Tide)</option>
+        </select>
+      </div>
+
+      <div class="card">
+        <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:6px;">Pillar Category</label>
+        <select id="createCategory">
+          <option value="Aspiration">Aspiration</option>
+          <option value="Mindset">Mindset</option>
+          <option value="Lifestyle">Lifestyle</option>
+          <option value="Creativity">Creativity</option>
+          <option value="Music">Music</option>
+        </select>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <label style="font-size:12px; color:var(--muted);">Reel Title</label>
+          <button class="btn-secondary" type="button" onclick="generateAICopy()">✨ AI Caption</button>
+        </div>
+        <input class="input" id="createTitle" placeholder="e.g., Build Quietly, Let Results Speak" style="margin-bottom:10px;" />
+        <textarea id="createDesc" rows="3" placeholder="Share the story, lesson, or takeaway..."></textarea>
+        <input class="input" id="createTags" placeholder="#Mindset #Purpose #DailyGrowth" style="margin-top:10px;" />
+      </div>
+
+      <button class="btn-primary" id="publishReelButton" onclick="publishReel()">Publish to My Desire Feed</button>
+      <div id="uploadProgressWrap" class="upload-progress"><div id="uploadProgressBar"></div></div>
+      <div id="uploadProgressText" class="live-status" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- LIVE STUDIO -->
+  <section id="screen-live" class="screen">
+    <div class="page-header"><h2>Live Studio</h2><span class="tag-pill">LIVE</span></div>
+    <div class="pad">
+      <div class="card">
+        <h3 style="margin-bottom:8px;">Go Live on My Desire</h3>
+        <p style="font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:12px;">Broadcast with your camera and microphone. A LiveKit connection is required for viewers to watch.</p>
+        <label style="font-size:12px;color:var(--muted);display:block;margin:0 0 5px;">Live service connection (Cloudflare Worker URL)</label>
+        <input class="input" id="liveWorkerUrl" type="url" placeholder="https://your-live-api.workers.dev" style="margin-bottom:8px;" />
+        <button class="btn-secondary" style="width:100%;" onclick="saveLiveApiUrl()">Save Live Connection</button>
+        <label style="font-size:12px;color:var(--muted);display:block;margin:12px 0 5px;">Broadcast title</label>
+        <input class="input" id="liveTitle" maxlength="100" placeholder="What are you sharing today?" />
+        <video id="liveCameraPreview" class="live-preview" playsinline autoplay muted style="display:none;margin-top:12px;"></video>
+        <div id="livePreviewMessage" style="background:var(--surface-2);padding:18px;border-radius:12px;text-align:center;color:var(--muted);font-size:13px;margin-top:12px;">Your camera is off. Tap “Test Camera & Microphone” to preview it before going live.</div>
+        <div id="liveStatus" class="live-status">Not broadcasting.</div>
+        <button class="btn-primary" id="startLiveButton" style="margin-top:12px;" onclick="startLiveBroadcast()">🔴 Start Live Broadcast</button>
+        <button class="btn-secondary" id="endLiveButton" style="width:100%;margin-top:8px;display:none;" onclick="endLiveBroadcast()">End Broadcast</button>
+        <button class="btn-secondary" id="shareLiveButton" style="width:100%;margin-top:8px;display:none;" onclick="shareMyDesireLive()">↗ Share Live Link</button>
+        <button class="btn-secondary" id="liveCameraTestButton" style="width:100%;margin-top:8px;" onclick="startLiveCameraPreview()">Test Camera &amp; Microphone</button>
+        <button class="btn-secondary" id="stopLiveCameraButton" style="width:100%;margin-top:8px;display:none;" onclick="stopLiveCameraPreview()">Stop Camera Test</button>
+        <button class="btn-secondary" id="flipLiveCameraButton" style="width:100%;margin-top:8px;display:none;" onclick="switchLiveCamera()">🔄 Switch to Back Camera</button>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><h3>Live Now</h3><button class="btn-secondary" onclick="refreshLiveStreams()">↻ Refresh</button></div>
+        <div id="liveStreamsList" class="live-status">Connect Supabase and sign in to see active broadcasts.</div>
+      </div>
+      <div class="card" id="liveViewerCard" style="display:none;">
+        <h3 id="liveViewerTitle" style="margin-bottom:10px;">Watching Live</h3>
+        <div id="liveRemoteTracks" style="background:#000;border-radius:14px;min-height:180px;overflow:hidden;"></div>
+        <button class="btn-secondary" style="width:100%;margin-top:10px;" onclick="leaveLiveStream()">Leave Live</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. INBOX -->
+  <section id="screen-inbox" class="screen">
+    <div class="page-header">
+      <h2>Inbox &amp; Activity</h2>
+      <span class="tag-pill">Live</span>
+    </div>
+    <div class="pad" id="inboxList"></div>
+  </section>
+
+\n  <section id="screen-profile" class="screen">
+    <div class="page-header">
+      <h2 id="profileName">@you.creator</h2>
+      <button class="btn-secondary" onclick="openLabModal()">Backend &amp; Link Lab</button>
+    </div>
+    <div class="pad">
+      <div class="card" style="display:flex; justify-content:space-around; text-align:center;">
+        <div><div style="font-size:18px; font-weight:800;" id="statReels">0</div><div style="font-size:11px; color:var(--muted);">Reels</div></div>
+        <div><div style="font-size:18px; font-weight:800;" id="statLiked">0</div><div style="font-size:11px; color:var(--muted);">Liked</div></div>
+        <div><div style="font-size:18px; font-weight:800;" id="statSaved">0</div><div style="font-size:11px; color:var(--muted);">Saved</div></div>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        <button class="chip active" id="ptab-videos" onclick="setProfileTab('videos')">My Reels</button>
+        <button class="chip" id="ptab-liked" onclick="setProfileTab('liked')">Liked</button>
+        <button class="chip" id="ptab-saved" onclick="setProfileTab('saved')">Saved</button>
+      </div>
+      <div id="profileReelsList"></div>
+
+      <div class="card" style="margin-top:14px;">
+        <div style="font-weight:800; margin-bottom:6px;">Account &amp; Safety Controls</div>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">Your posts and account are stored securely through your connected Supabase project.</p>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button class="btn-secondary" onclick="openAccount()">Account settings</button>
+          <button class="btn-secondary" id="adminToolsButton" style="display:none;" onclick="openAdminTools()">Admin tools</button>
+          <button class="btn-danger" onclick="signOutMyDesire()">Log out</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" id="nav-watch" onclick="switchScreen('watch')"><span>⌂</span><span>Home</span></button>
+    <button class="nav-item" id="nav-home" onclick="switchScreen('home')"><span>▣</span><span>Shorts</span></button>
+    <button class="nav-item" id="nav-discover" onclick="switchScreen('discover')"><span>⌕</span><span>Explore</span></button>
+    <button class="nav-item" id="nav-create" onclick="switchScreen('create')"><span class="create-pill">+</span></button>
+    <button class="nav-item" id="nav-live" onclick="switchScreen('live')"><span>🔴</span><span>Live</span></button>
+    <button class="nav-item" id="nav-inbox" onclick="switchScreen('inbox')"><span>✉</span><span>Inbox</span></button>
+<button class="nav-item" id="nav-profile" onclick="switchScreen('profile')"><span>◉</span><span>Me</span></button>
+  </nav>
+
+  <!-- MODAL -->
+  <div class="modal-backdrop" id="modalBackdrop" onclick="closeModal(event)">
+    <div class="modal-sheet" id="modalBody" onclick="event.stopPropagation()"></div>
+  </div>
+</div>
+
+<script>
+  const DEFAULT_REELS = [
+    {
+      id: "vid-1",
+      creator: "@amara.builds",
+      category: "Aspiration",
+      title: "One Desire at a Time",
+      desc: "Clarity beats noise. Pick one meaningful goal and give it 30 focused minutes today.",
+      caption: "You don't need ten plans—you need one honest commitment.",
+      tags: ["#Aspiration", "#Focus", "#MyDesire"],
+      scene: "aurora",
+      photoDataUrl: "",
+      match: 97,
+      likes: 142,
+      comments: [
+        { user: "@daniel.m", text: "Needed this reminder before starting my week." },
+        { user: "@tola.creates", text: "30 focused minutes changes everything." }
+      ]
+    },
+    {
+      id: "vid-2",
+      creator: "@kemi.mindset",
+      category: "Mindset",
+      title: "Protect Your Morning Silence",
+      desc: "Before checking messages, ask yourself what actually matters before noon.",
+      caption: "Guard the first twenty minutes of your day.",
+      tags: ["#Mindset", "#MorningRoutine", "#Clarity"],
+      scene: "sunrise",
+      photoDataUrl: "",
+      match: 94,
+      likes: 98,
+      comments: [
+        { user: "@chidi.dev", text: "Started doing this last month—huge difference." }
+      ]
+    },
+    {
+      id: "vid-3",
+      creator: "@samuel.studio",
+      category: "Creativity",
+      title: "Ship the First Version",
+      desc: "Perfection is often hesitation in disguise. Share what you built and refine with real feedback.",
+      caption: "Real feedback beats endless overthinking.",
+      tags: ["#Creativity", "#Builders", "#Progress"],
+      scene: "ember",
+      photoDataUrl: "",
+      match: 92,
+      likes: 215,
+      comments: [
+        { user: "@amara.builds", text: "Always ship, test, and iterate!" }
+      ]
+    },
+    {
+      id: "vid-4",
+      creator: "@zainab.living",
+      category: "Lifestyle",
+      title: "Design a Calm Environment",
+      desc: "Your surroundings quietly train your habits. Clear one corner of your space tonight.",
+      caption: "A clear desk invites a clear mind.",
+      tags: ["#Lifestyle", "#Calm", "#Habits"],
+      scene: "ocean",
+      photoDataUrl: "",
+      match: 89,
+      likes: 76,
+      comments: []
+    }
+  ];
+
+  let state = JSON.parse(localStorage.getItem("mydesire_state_v3") || "null") || {
+    reels: DEFAULT_REELS,
+    likedIds: [],
+    savedIds: [],
+    following: ["@amara.builds"],
+    blockedCreators: [],
+    reports: [],
+    currentIndex: 0,
+    feedMode: "foryou",
+    showCC: true,
+    discoverCat: "All",
+    profileTab: "videos",
+    inbox: [
+      { id: 1, from: "@amara.builds", text: "Welcome to My Desire! Try uploading a photo in Create Studio (+).", time: "2m ago" },
+      { id: 2, from: "@kemi.mindset", text: "Liked your saved collection on Mindset & Focus.", time: "1h ago" }
+    ]
+  };
+
+  let pendingPhotoDataUrl = "";
+
+  function saveState() {
+    try {
+      localStorage.setItem("mydesire_state_v3", JSON.stringify(state));
+    } catch (err) {
+      showToast("Storage full—try a smaller photo or reset demo data");
+    }
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => { t.style.display = "none"; }, 2600);
+  }
+
+  /* Resize/compress picked image via Canvas so mobile photos fit cleanly in browser storage */
+  function handlePhotoPick(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const img = new Image();
+      img.onload = function() {
+        const maxDim = 960;
+        let w = img.width;
+        let h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+          else { w = Math.round(w * (maxDim / h)); h = maxDim; }
+        }
+        const tempCanvas = document.createElement("canvas");
+        tempCanvas.width = w;
+        tempCanvas.height = h;
+        const tCtx = tempCanvas.getContext("2d");
+        tCtx.drawImage(img, 0, 0, w, h);
+
+        pendingPhotoDataUrl = tempCanvas.toDataURL("image/jpeg", 0.82);
+        document.getElementById("photoPreviewImg").src = pendingPhotoDataUrl;
+        document.getElementById("photoPreviewWrap").style.display = "block";
+        showToast("Photo loaded & ready!");
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearPickedPhoto() {
+    pendingPhotoDataUrl = "";
+    document.getElementById("createPhotoInput").value = "";
+    document.getElementById("photoPreviewImg").src = "";
+    document.getElementById("photoPreviewWrap").style.display = "none";
+  }
+
+  function getVisibleReels() {
+    let list = state.reels.filter(r => !state.blockedCreators.includes(r.creator));
+    if (state.feedMode === "following") {
+      const f = list.filter(r => state.following.includes(r.creator));
+      if (f.length) list = f;
+    }
+    return list.length ? list : state.reels;
+  }
+
+  function renderFeed() {
+    const list = getVisibleReels();
+    if (state.currentIndex >= list.length) state.currentIndex = 0;
+    const reel = list[state.currentIndex];
+    if (!reel) return;
+
+    const photoBg = document.getElementById("reelPhotoBg");
+    const canvasEl = document.getElementById("reelCanvas");
+    if (reel.photoDataUrl) {
+      photoBg.src = reel.photoDataUrl;
+      photoBg.style.display = "block";
+      canvasEl.style.display = "none";
+    } else {
+      photoBg.style.display = "none";
+      canvasEl.style.display = "block";
+    }
+
+    document.getElementById("reelMatchScore").textContent = `${reel.match}% Desire Match • ${reel.category}`;
+    document.getElementById("reelCreator").textContent = reel.creator;
+    document.getElementById("reelTitle").textContent = reel.title;
+    document.getElementById("reelDesc").textContent = reel.desc;
+
+    const ccEl = document.getElementById("reelCC");
+    ccEl.style.display = state.showCC ? "block" : "none";
+    ccEl.textContent = `“${reel.caption || reel.desc}”`;
+
+    document.getElementById("reelTags").innerHTML = (reel.tags || []).map(t => `<span class="tag-pill">${t}</span>`).join("");
+
+    const isLiked = state.likedIds.includes(reel.id);
+    const isSaved = state.savedIds.includes(reel.id);
+    const isFollowing = state.following.includes(reel.creator);
+
+    const likeBtn = document.getElementById("likeBtn");
+    likeBtn.classList.toggle("liked", isLiked);
+    document.getElementById("likeCount").textContent = reel.likes + (isLiked ? 1 : 0);
+    document.getElementById("commentCount").textContent = (reel.comments || []).length;
+
+    const saveBtn = document.getElementById("saveBtn");
+    saveBtn.classList.toggle("saved", isSaved);
+
+    const fBtn = document.getElementById("reelFollowBtn");
+    fBtn.textContent = isFollowing ? "Following" : "Follow";
+    fBtn.classList.toggle("following", isFollowing);
+
+    document.getElementById("reelSegments").innerHTML = list.map((r, idx) =>
+      `<div class="seg ${idx === state.currentIndex ? 'active' : ''}" onclick="jumpToReel('${r.id}')"></div>`
+    ).join("");
+
+    window._activeScene = reel.scene || "aurora";
+  }
+
+  function setFeedMode(mode) {
+    state.feedMode = mode;
+    state.currentIndex = 0;
+    document.getElementById("tab-foryou").classList.toggle("active", mode === "foryou");
+    document.getElementById("tab-following").classList.toggle("active", mode === "following");
+    saveState();
+    renderFeed();
+  }
+
+  function toggleCC() {
+    state.showCC = !state.showCC;
+    saveState();
+    renderFeed();
+    showToast(state.showCC ? "Captions ON" : "Captions OFF");
+  }
+
+  function nextReel() {
+    const list = getVisibleReels();
+    state.currentIndex = (state.currentIndex + 1) % list.length;
+    renderFeed();
+  }
+
+  function prevReel() {
+    const list = getVisibleReels();
+    state.currentIndex = (state.currentIndex - 1 + list.length) % list.length;
+    renderFeed();
+  }
+
+  function jumpToReel(id) {
+    state.feedMode = "foryou";
+    document.getElementById("tab-foryou").classList.add("active");
+    document.getElementById("tab-following").classList.remove("active");
+    const list = getVisibleReels();
+    const idx = list.findIndex(r => r.id === id);
+    if (idx !== -1) state.currentIndex = idx;
+    switchScreen("home");
+    renderFeed();
+  }
+
+  function toggleLikeCurrent() {
+    const reel = getVisibleReels()[state.currentIndex];
+    if (!reel) return;
+    const idx = state.likedIds.indexOf(reel.id);
+    if (idx === -1) { state.likedIds.push(reel.id); showToast("Liked reel"); }
+    else { state.likedIds.splice(idx, 1); }
+    saveState();
+    renderFeed();
+  }
+
+  function doubleTapLike() {
+    const reel = getVisibleReels()[state.currentIndex];
+    if (!reel) return;
+    if (!state.likedIds.includes(reel.id)) {
+      state.likedIds.push(reel.id);
+      saveState();
+      renderFeed();
+    }
+    showToast("♥ Liked");
+  }
+
+  function toggleSaveCurrent() {
+    const reel = getVisibleReels()[state.currentIndex];
+    if (!reel) return;
+    const idx = state.savedIds.indexOf(reel.id);
+    if (idx === -1) { state.savedIds.push(reel.id); showToast("Saved to collection"); }
+    else { state.savedIds.splice(idx, 1); showToast("Removed from saved"); }
+    saveState();
+    renderFeed();
+  }
+
+  function toggleFollowCurrent() {
+    const reel = getVisibleReels()[state.currentIndex];
+    if (!reel) return;
+    const idx = state.following.indexOf(reel.creator);
+    if (idx === -1) { state.following.push(reel.creator); showToast(`Following ${reel.creator}`); }
+    else { state.following.splice(idx, 1); showToast(`Unfollowed ${reel.creator}`); }
+    saveState();
+    renderFeed();
+  }
+
+  /* Discover */
+  function renderDiscover() {
+    const cats = ["All", "Aspiration", "Mindset", "Lifestyle", "Creativity", "Music"];
+    document.getElementById("categoryChips").innerHTML = cats.map(c =>
+      `<button class="chip ${state.discoverCat === c ? 'active' : ''}" onclick="setDiscoverCat('${c}')">${c}</button>`
+    ).join("");
+
+    const q = (document.getElementById("discoverSearch").value || "").toLowerCase();
+    const sortBy = document.getElementById("discoverSort").value;
+    let list = state.reels.filter(r => !state.blockedCreators.includes(r.creator));
+
+    if (state.discoverCat !== "All") list = list.filter(r => r.category === state.discoverCat);
+    if (q) {
+      list = list.filter(r =>
+        r.title.toLowerCase().includes(q) ||
+        r.desc.toLowerCase().includes(q) ||
+        r.creator.toLowerCase().includes(q) ||
+        (r.tags || []).join(" ").toLowerCase().includes(q)
+      );
+    }
+    if (sortBy === "likes") list.sort((a, b) => b.likes - a.likes);
+    else if (sortBy === "comments") list.sort((a, b) => (b.comments?.length || 0) - (a.comments?.length || 0));
+    else list.sort((a, b) => b.match - a.match);
+
+    document.getElementById("discoverGrid").innerHTML = list.map(r => `
+      <div class="reel-card" onclick="jumpToReel('${r.id}')">
+        <div>
+          ${r.photoDataUrl ? `<img src="${r.photoDataUrl}" style="width:100%; height:78px; object-fit:cover; border-radius:8px; margin-bottom:8px;" />` : ""}
+          <span class="tag-pill">${r.category}</span>
+          <div style="font-weight:800; font-size:14px; margin-top:8px;">${r.title}</div>
+          <div style="font-size:12px; color:var(--muted); margin-top:4px;">${r.creator}</div>
+        </div>
+        <div style="font-size:11px; color:#cbd5e1; margin-top:10px;">♥ ${r.likes} • ✨ ${r.match}%</div>
+      </div>
+    `).join("");
+  }
+
+  function setDiscoverCat(cat) {
+    state.discoverCat = cat;
+    renderDiscover();
+  }
+
+  /* Create Studio */
+  function generateAICopy() {
+    const cat = document.getElementById("createCategory").value;
+    const samples = {
+      Aspiration: ["Small Daily Steps, Big Horizon", "Consistency compounds quietly until your goals become your normal.", "#Aspiration #MyDesire #Growth"],
+      Mindset: ["Win the First Hour", "Control your attention early and the rest of the day follows your lead.", "#Mindset #Discipline #Clarity"],
+      Lifestyle: ["Intentional Living Over Rush", "Slow down enough to choose what genuinely adds energy to your life.", "#Lifestyle #Peace #Balance"],
+      Creativity: ["Create Before You Critique", "Let ideas breathe on paper first—edit after the spark is captured.", "#Creativity #Makers #Flow"],
+      Music: ["Rhythm That Restores Focus", "A steady soundtrack turns scattered effort into calm momentum.", "#Music #Focus #Vibe"]
+    };
+    const pick = samples[cat] || samples.Aspiration;
+    document.getElementById("createTitle").value = pick[0];
+    document.getElementById("createDesc").value = pick[1];
+    document.getElementById("createTags").value = pick[2];
+    showToast("Generated caption & tags");
+  }
+
+  function publishReel() {
+    const title = document.getElementById("createTitle").value.trim();
+    const desc = document.getElementById("createDesc").value.trim();
+    const category = document.getElementById("createCategory").value;
+    const scene = document.getElementById("createScene").value;
+    const rawTags = document.getElementById("createTags").value.trim();
+
+    if (!title || !desc) {
+      showToast("Add a title and description first");
+      return;
+    }
+
+    const tags = rawTags ? rawTags.split(/\s+/).map(t => t.startsWith("#") ? t : `#${t}`) : [`#${category}`, "#MyDesire"];
+    const newReel = {
+      id: "vid-" + (state.reels.length + 1),
+      creator: "@you.creator",
+      category,
+      title,
+      desc,
+      caption: desc,
+      tags,
+      scene,
+      photoDataUrl: pendingPhotoDataUrl || "",
+      match: 98,
+      likes: 1,
+      comments: []
+    };
+
+    state.reels.unshift(newReel);
+    state.currentIndex = 0;
+    saveState();
+
+    document.getElementById("createTitle").value = "";
+    document.getElementById("createDesc").value = "";
+    document.getElementById("createTags").value = "";
+    clearPickedPhoto();
+    switchScreen("home");
+    renderFeed();
+    showToast("Published to top of feed!");
+  }
+
+  /* Inbox */
+  function renderInbox() {
+    document.getElementById("inboxList").innerHTML = state.inbox.map(item => `
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+          <strong style="font-size:13px; color:var(--accent);">${item.from}</strong>
+          <span style="font-size:11px; color:var(--muted);">${item.time}</span>
+        </div>
+        <p style="font-size:13px; color:#e2e8f0;">${item.text}</p>
+      </div>
+    `).join("");
+  }
+
+  /* Profile */
+  function setProfileTab(tab) {
+    state.profileTab = tab;
+    ["videos", "liked", "saved"].forEach(t => {
+      document.getElementById(`ptab-${t}`).classList.toggle("active", t === tab);
+    });
+    renderProfile();
+  }
+
+  function renderProfile() {
+    const myReels = state.reels.filter(r => r.creator === "@you.creator");
+    const likedReels = state.reels.filter(r => state.likedIds.includes(r.id));
+    const savedReels = state.reels.filter(r => state.savedIds.includes(r.id));
+
+    document.getElementById("statReels").textContent = myReels.length;
+    document.getElementById("statLiked").textContent = likedReels.length;
+    document.getElementById("statSaved").textContent = savedReels.length;
+
+    const list = state.profileTab === "liked" ? likedReels : state.profileTab === "saved" ? savedReels : myReels;
+    document.getElementById("profileReelsList").innerHTML = list.length
+      ? list.map(r => `
+        <div class="card" onclick="jumpToReel('${r.id}')" style="cursor:pointer; display:flex; gap:10px; align-items:center;">
+          ${r.photoDataUrl ? `<img src="${r.photoDataUrl}" style="width:48px; height:48px; object-fit:cover; border-radius:8px;" />` : ""}
+          <div>
+            <div style="font-weight:700; font-size:14px;">${r.title}</div>
+            <div style="font-size:12px; color:var(--muted);">${r.creator} • ${r.category}</div>
+          </div>
+        </div>
+      `).join("")
+      : `<div class="card" style="color:var(--muted); font-size:13px;">No reels in this tab yet.</div>`;
+  }
+
+  function resetDemoData() {
+    localStorage.removeItem("mydesire_state_v3");
+    location.reload();
+  }
+
+  function deleteAccountData() {
+    localStorage.removeItem("mydesire_state_v3");
+    showToast("Local account data deleted");
+    setTimeout(() => location.reload(), 900);
+  }
+
+  /* Modals */
+  function openModal(html) {
+    document.getElementById("modalBody").innerHTML = html;
+    document.getElementById("modalBackdrop").classList.add("open");
+  }
+
+  function closeModal(e) {
+    if (!e || e.target.id === "modalBackdrop") {
+      document.getElementById("modalBackdrop").classList.remove("open");
+    }
+  }
+
+  function openMatchModal() {
+    const r = getVisibleReels()[state.currentIndex];
+    openModal(`
+      <h3 style="margin-bottom:8px;">✨ Desire Match (${r.match}%)</h3>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:12px;">Ranked for <strong>${r.category}</strong> alignment, high completion signals, and purposeful storytelling.</p>
+      <button class="btn-primary" onclick="closeModal()">Got It</button>
+    `);
+  }
+
+  function openCommentsModal() {
+    const r = getVisibleReels()[state.currentIndex];
+    const items = (r.comments || []).map(c => `
+      <div class="card" style="padding:10px; margin-bottom:8px;">
+        <div style="font-size:12px; font-weight:700; color:var(--accent);">${c.user}</div>
+        <div style="font-size:13px;">${c.text}</div>
+      </div>
+    `).join("") || `<p style="color:var(--muted); font-size:13px; margin-bottom:10px;">No comments yet. Start the conversation!</p>`;
+
+    openModal(`
+      <h3 style="margin-bottom:10px;">Comments (${(r.comments || []).length})</h3>
+      ${items}
+      <div style="display:flex; gap:8px; margin-top:10px;">
+        <input class="input" id="newCommentInput" placeholder="Write a thoughtful reply..." />
+        <button class="btn-secondary" onclick="addComment()">Post</button>
+      </div>
+    `);
+  }
+
+  function addComment() {
+    const inp = document.getElementById("newCommentInput");
+    const txt = (inp.value || "").trim();
+    if (!txt) return;
+    const r = getVisibleReels()[state.currentIndex];
+    r.comments = r.comments || [];
+    r.comments.push({ user: "@you.creator", text: txt });
+    saveState();
+    renderFeed();
+    openCommentsModal();
+  }
+
+  function openShareModal() {
+    const r = getVisibleReels()[state.currentIndex];
+    const origin = window.location.origin.startsWith("http") ? window.location.origin : "https://mydesirexyz.win";
+    const shareUrl = `${origin}/?reel=${encodeURIComponent(r.id)}`;
+    openModal(`
+      <h3 style="margin-bottom:6px;">Share Reel &amp; Link Preview</h3>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">Shareable URL for WhatsApp and social cards:</p>
+      <input class="input" id="shareUrlBox" value="${shareUrl}" readonly style="margin-bottom:10px;" />
+      <div class="card" style="background:#0b1220;">
+        <div style="font-size:11px; color:var(--gold); font-weight:800;">WHATSAPP LINK CARD PREVIEW</div>
+        <div style="font-weight:800; font-size:14px; margin-top:4px;">${r.title} — My Desire</div>
+        <div style="font-size:12px; color:var(--muted); margin-top:2px;">${r.desc}</div>
+        <div style="font-size:11px; color:var(--accent); margin-top:4px;">${shareUrl}</div>
+      </div>
+      <button class="btn-primary" onclick="copyShareUrl()">Copy Share Link</button>
+    `);
+  }
+
+  function copyShareUrl() {
+    const val = document.getElementById("shareUrlBox").value;
+    if (navigator.clipboard) navigator.clipboard.writeText(val).catch(() => {});
+    showToast("Copied link to clipboard!");
+    closeModal();
+  }
+
+  function openSafetyModal() {
+    const r = getVisibleReels()[state.currentIndex];
+    openModal(`
+      <h3 style="margin-bottom:8px;">Safety &amp; Moderation</h3>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:12px;">Keep My Desire safe and constructive.</p>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button class="btn-secondary" onclick="reportCurrent()">⚑ Report This Reel</button>
+        ${myDesireUser && r.userId === myDesireUser.id ? '<button class="btn-danger" onclick="deleteCurrentMyDesirePost()">Delete my photo/video</button>' : ''}
+        ${myDesireUser && myDesireAdminRoles.some(role => ['founder','administrator','admin','moderator'].includes(String(role).toLowerCase())) && r.id ? '<button class="btn-danger" onclick="adminDeleteCurrentMyDesirePost()">Remove violating post (admin)</button>' : ''}
+        <button class="btn-danger" onclick="blockCurrent()">⊘ Block ${r.creator}</button>
+        <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+      </div>
+    `);
+  }
+
+  async function deleteCurrentMyDesirePost() {
+    const reel = getVisibleReels()[state.currentIndex];
+    if (!myDesireClient || !myDesireUser || !reel || reel.userId !== myDesireUser.id) {
+      showToast('You can only delete your own published content.'); return;
+    }
+    if (!reel.id || !confirm('Delete this photo/video permanently? This cannot be undone.')) return;
+    try {
+      const {data:row,error:readError} = await myDesireClient.from('posts').select('id,user_id,media_url').eq('id',reel.id).eq('user_id',myDesireUser.id).maybeSingle();
+      if (readError) throw readError;
+      if (!row) throw new Error('Post not found or you do not have permission to delete it.');
+      const {error:deleteError} = await myDesireClient.from('posts').delete().eq('id',row.id).eq('user_id',myDesireUser.id);
+      if (deleteError) throw deleteError;
+      try {
+        const mediaUrl = new URL(row.media_url);
+        const marker = '/storage/v1/object/public/posts/';
+        const at = mediaUrl.pathname.indexOf(marker);
+        if (at >= 0) {
+          const objectPath = decodeURIComponent(mediaUrl.pathname.slice(at + marker.length));
+          if (objectPath) {
+            const {error:storageError} = await myDesireClient.storage.from('posts').remove([objectPath]);
+            if (storageError) console.warn('Post row deleted, but media cleanup was denied:', storageError.message);
+          }
+        }
+      } catch (cleanupError) { console.warn('Media cleanup needs review:', cleanupError); }
+      closeModal();
+      await loadSupabasePosts();
+      showToast('Your post was deleted.');
+    } catch (error) {
+      showToast('Delete failed: ' + (error?.message || 'Please try again.'));
+    }
+  }
+
+  async function adminDeleteCurrentMyDesirePost() {
+    const reel = getVisibleReels()[state.currentIndex];
+    if (!myDesireClient || !myDesireUser || !reel || !reel.id) return;
+    if (!confirm('Remove this user photo/video for a policy violation?')) return;
+    const {error} = await myDesireClient.rpc('my_desire_admin_delete_post', {p_post_id: reel.id});
+    if (error) { showToast('Moderation failed: ' + error.message); return; }
+    closeModal(); await loadSupabasePosts(); showToast('Post and stored media removed.');
+  }
+  window.adminDeleteCurrentMyDesirePost = adminDeleteCurrentMyDesirePost;
+
+  function reportCurrent() {
+    const r = getVisibleReels()[state.currentIndex];
+    state.reports.push({ reelId: r.id, at: new Date().toISOString() });
+    saveState();
+    closeModal();
+    showToast("Report submitted for review");
+  }
+
+  function blockCurrent() {
+    const r = getVisibleReels()[state.currentIndex];
+    if (!state.blockedCreators.includes(r.creator)) state.blockedCreators.push(r.creator);
+    state.currentIndex = 0;
+    saveState();
+    closeModal();
+    renderFeed();
+    showToast(`Blocked ${r.creator}`);
+  }
+
+  function openLabModal() {
+    openModal(`
+      <h3 style="margin-bottom:6px;">Backend &amp; Custom Domain Lab</h3>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:8px;">Domain configured for <strong>https://mydesirexyz.win/</strong>. Social link previews use the site metadata below; add og-cover.jpg to the site folder to enable a custom preview image.</p>
+      <pre class="code-box">&lt;meta property="og:url" content="https://mydesirexyz.win/" /&gt;
+&lt;meta property="og:image" content="https://mydesirexyz.win/og-cover.jpg" /&gt;</pre>
+      <p style="font-size:12px; color:var(--muted); margin-top:10px;">This version is a browser-based prototype: data is saved on this device only. To support real accounts, cross-device feeds, video uploads and shared comments, connect Supabase Auth, Database and Storage before launch.</p>
+      <button class="btn-primary" style="margin-top:12px;" onclick="closeModal()">Close</button>
+    `);
+  }
+
+
+  // Watch Home uses the existing Supabase posts table; no new tables or data migration.
+  let myDesireWatchSelectedId = null;
+  let myDesireWatchFilter = 'all';
+  function setWatchFilter(filter, button) {
+    myDesireWatchFilter = filter;
+    document.querySelectorAll('#watchFilters button').forEach(b => b.classList.remove('active'));
+    if (button) button.classList.add('active');
+    renderWatchPage();
+  }
+  function getMyDesireWatchVideos() {
+    const query = (document.getElementById('watchSearch')?.value || '').trim().toLowerCase();
+    let rows = (myDesirePosts || []).filter(p => p.media_type === 'video' && p.media_url);
+    if (query) rows = rows.filter(p => (p.caption || '').toLowerCase().includes(query));
+    if (myDesireWatchFilter === 'recent') rows = rows.slice(0, 20);
+    return rows;
+  }
+  function watchCreatorLabel(post) {
+    return post.user_id ? 'Creator ' + String(post.user_id).slice(0, 8) : 'My Desire creator';
+  }
+  function openWatchVideo(id) {
+    myDesireWatchSelectedId = id;
+    renderWatchPage();
+    const player = document.getElementById('watchMainPlayer');
+    if (player) { player.play().catch(() => {}); player.scrollIntoView({behavior:'smooth',block:'start'}); }
+  }
+  function renderWatchPage() {
+    const listEl = document.getElementById('watchVideoList');
+    const playerEl = document.getElementById('watchPlayerArea');
+    if (!listEl || !playerEl) return;
+    const rows = getMyDesireWatchVideos();
+    const selected = rows.find(p => p.id === myDesireWatchSelectedId);
+    if (selected) {
+      playerEl.innerHTML = `<div class="watch-player-wrap"><video id="watchMainPlayer" class="watch-player" src="${escapeHtml(selected.media_url)}" controls playsinline preload="metadata"></video><div class="watch-player-info"><div class="watch-player-title">${escapeHtml(selected.caption || 'Video on My Desire')}</div><div class="watch-subline">${watchCreatorLabel(selected)} · ${selected.created_at ? new Date(selected.created_at).toLocaleDateString() : ''}</div><div class="watch-channel-row"><div class="watch-avatar">M</div><div><div class="watch-channel-name">${watchCreatorLabel(selected)}</div><div class="watch-subline">My Desire community</div></div><button class="watch-action" id="watchLikeButton" onclick="toggleLikePostById('${escapeHtml(selected.id)}')">♥ Like <span id="watchLikeCount">${(state.reels.find(r=>r.id===selected.id)?.likes)||0}</span></button><button class="watch-action" onclick="switchScreen('home')">Shorts</button></div></div></div>`;
+    } else {
+      playerEl.innerHTML = '';
+    }
+    document.getElementById('watchListHeading').textContent = selected ? 'More videos' : 'Videos for you';
+    if (!rows.length) {
+      listEl.innerHTML = `<div class="watch-empty"><strong>No videos to show yet</strong>${myDesireClient ? 'When creators publish videos, they will appear here.' : 'Connect your My Desire account to load community videos.'}</div>`;
+      return;
+    }
+    const visible = selected ? rows.filter(p => p.id !== selected.id) : rows;
+    listEl.innerHTML = visible.map(p => `<article class="watch-video-card" onclick="openWatchVideo('${escapeHtml(p.id)}')"><div class="watch-thumb"><video src="${escapeHtml(p.media_url)}#t=0.1" muted playsinline preload="metadata"></video><span class="watch-play-mark">▶ Play</span></div><div class="watch-card-meta"><div class="watch-card-avatar">M</div><div class="watch-card-copy"><div class="watch-card-title">${escapeHtml(p.caption || 'Video on My Desire')}</div><div class="watch-card-sub">${watchCreatorLabel(p)} · ${p.created_at ? new Date(p.created_at).toLocaleDateString() : 'Recently uploaded'}</div></div></div></article>`).join('');
+  }
+
+  function switchScreen(name) {
+    if (!myDesireUser) { showToast('Log in or create a free account to continue.'); openAccount(); return; }
+    ["watch", "home", "discover", "create", "live", "inbox", "profile"].forEach(s => {
+      document.getElementById(`screen-${s}`).classList.toggle("active", s === name);
+      document.getElementById(`nav-${s}`).classList.toggle("active", s === name);
+    });
+    if (name === "watch") renderWatchPage();
+    if (name !== "live" && myDesireLiveCameraStream) stopLiveCameraPreview();
+    if (name === "live") refreshLiveStreams();
+    if (name === "discover") renderDiscover();
+    if (name === "inbox") renderInbox();
+    if (name === "profile") {
+      const meScreen = document.getElementById("screen-profile");
+      if (meScreen) { meScreen.classList.add("active"); meScreen.scrollTop = 0; }
+      try { renderProfile(); } catch (error) {
+        console.error("MY DESIRE ME screen render error:", error);
+        const panel = document.getElementById("meAuthPanel");
+        if (panel) { panel.style.display = "block"; panel.innerHTML = '<div style="font-weight:850;font-size:16px;margin-bottom:8px">MY DESIRE Account</div><p style="font-size:13px;margin-bottom:12px">Your account panel is available. Sign in or create an account to continue.</p><button type="button" class="btn-primary" onclick="openAccount()">Log in</button> <button type="button" class="btn-secondary" onclick="openAccount()">Create free account</button>'; }
+      }
+    }
+  }
+
+  /* Animated 60fps Canvas Scenes */
+  const canvas = document.getElementById("reelCanvas");
+  const ctx = canvas.getContext("2d");
+  let tick = 0;
+  function animate() {
+    tick += 0.02;
+    const w = canvas.width = canvas.offsetWidth || 400;
+    const h = canvas.height = canvas.offsetHeight || 720;
+    const scene = window._activeScene || "aurora";
+
+    const palettes = {
+      aurora: ["#06111f", "#0ea5e9", "#10b981"],
+      sunrise: ["#1a0b05", "#f59e0b", "#ef4444"],
+      pulse: ["#0b091f", "#6366f1", "#ec4899"],
+      ember: ["#190a06", "#f97316", "#facc15"],
+      ocean: ["#04121c", "#0284c7", "#38bdf8"]
+    };
+    const [bg, c1, c2] = palettes[scene] || palettes.aurora;
+
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    for (let i = 0; i < 3; i++) {
+      const x = w * (0.5 + 0.28 * Math.sin(tick + i * 2.1));
+      const y = h * (0.38 + 0.16 * Math.cos(tick * 0.8 + i));
+      const rad = w * (0.45 + 0.08 * Math.sin(tick + i));
+      const grad = ctx.createRadialGradient(x, y, 10, x, y, rad);
+      grad.addColorStop(0, i % 2 === 0 ? c1 + "55" : c2 + "44");
+      grad.addColorStop(1, "transparent");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+    }
+    requestAnimationFrame(animate);
+  }
+
+  /* Handle ?reel=vid-1 query link on load */
+  const params = new URLSearchParams(window.location.search);
+  const startReel = params.get("reel");
+  if (startReel) {
+    const idx = getVisibleReels().findIndex(r => r.id === startReel);
+    if (idx !== -1) state.currentIndex = idx;
+  }
+
+  renderFeed();
+  animate();
+</script>
+
+<script>
+
+// Shared HTML escaping helper used by feed, watch, and live-stream rendering.
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+let myDesireLiveCameraStream = null;
+let myDesireLiveFacing = 'user';
+let myDesireCameraSwitchBusy = false;
+function updateLiveCameraSwitchLabel() {
+  const b = document.getElementById('flipLiveCameraButton');
+  if (b) b.textContent = myDesireLiveFacing === 'user' ? '🔄 Switch to Back Camera' : '🔄 Switch to Front Camera';
+}
+async function switchLiveCamera() {
+  if (myDesireCameraSwitchBusy) return;
+  const b = document.getElementById('flipLiveCameraButton');
+  const nextFacing = myDesireLiveFacing === 'user' ? 'environment' : 'user';
+  myDesireCameraSwitchBusy = true;
+  if (b) b.disabled = true;
+  try {
+    // During a broadcast, switch the existing LiveKit video input only; do not
+    // recreate the room, request a new token, or touch the microphone.
+    if (myDesireLiveMode === 'host' && myDesireLiveRoom) {
+      const kit = await loadLiveKit();
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const cameras = devices.filter(d => d.kind === 'videoinput');
+      if (cameras.length < 2) throw new Error('A second camera was not detected on this phone.');
+      const currentTrack = myDesireLiveRoom.localParticipant.getTrackPublications()
+        .map(p => p.track).find(t => t && t.kind === 'video');
+      const currentId = currentTrack?.mediaStreamTrack?.getSettings?.().deviceId || '';
+      const currentDevice = cameras.find(d => d.deviceId === currentId);
+      const currentLabel = (currentDevice?.label || '').toLowerCase();
+      let target = cameras.find(d => d.deviceId !== currentId &&
+        (nextFacing === 'environment' ? /back|rear|environment|world/.test(d.label.toLowerCase()) : /front|user|facetime/.test(d.label.toLowerCase())));
+      if (!target) target = cameras.find(d => d.deviceId !== currentId);
+      if (!target) throw new Error('The other camera is unavailable.');
+      await myDesireLiveRoom.localParticipant.switchActiveDevice('videoinput', target.deviceId, true);
+    } else if (myDesireLiveCameraStream) {
+      // Preview: replace video only and keep the current microphone track.
+      const stream = myDesireLiveCameraStream;
+      const oldVideo = stream.getVideoTracks()[0];
+      let replacement;
+      try {
+        replacement = await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:nextFacing}},audio:false});
+      } catch (e) {
+        replacement = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:nextFacing}},audio:false});
+      }
+      const newVideo = replacement.getVideoTracks()[0];
+      if (!newVideo) throw new Error('The selected camera did not start.');
+      if (oldVideo) { stream.removeTrack(oldVideo); oldVideo.stop(); }
+      stream.addTrack(newVideo);
+      const preview = document.getElementById('liveCameraPreview');
+      if (preview) { preview.srcObject = stream; await preview.play().catch(()=>{}); }
+    } else {
+      showToast('Start the camera preview or broadcast before switching.');
+      return;
+    }
+    myDesireLiveFacing = nextFacing;
+    updateLiveCameraSwitchLabel();
+    showToast(nextFacing === 'user' ? 'Front camera selected' : 'Back camera selected');
+  } catch (e) {
+    showToast('Could not switch camera: ' + (e?.message || 'Please try again.'));
+  } finally {
+    myDesireCameraSwitchBusy = false;
+    if (b) b.disabled = false;
+  }
+}
+async function startLiveCameraPreview() {
+  const preview = document.getElementById('liveCameraPreview');
+  const message = document.getElementById('livePreviewMessage');
+  const startButton = document.getElementById('liveCameraTestButton');
+  const stopButton = document.getElementById('stopLiveCameraButton');
+
+  if (!preview || !message || !startButton || !stopButton) {
+    showToast('Camera preview controls are missing. Please reload My Desire.');
+    return;
+  }
+  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showToast('Camera access requires My Desire to be opened on its HTTPS website in Chrome.');
+    return;
+  }
+
+  try {
+    if (myDesireLiveCameraStream) {
+      myDesireLiveCameraStream.getTracks().forEach(track => track.stop());
+      myDesireLiveCameraStream = null;
+    }
+    myDesireLiveCameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'user' } },
+      audio: true
+    });
+    myDesireLiveFacing = 'user';
+    preview.srcObject = myDesireLiveCameraStream;
+    const flip = document.getElementById('flipLiveCameraButton'); if (flip) flip.style.display = 'block';
+    updateLiveCameraSwitchLabel();
+    preview.style.display = 'block';
+    message.style.display = 'none';
+    startButton.style.display = 'none';
+    stopButton.style.display = 'block';
+    await preview.play().catch(() => {});
+    showToast('Camera and microphone preview started');
+  } catch (err) {
+    if (myDesireLiveCameraStream) {
+      myDesireLiveCameraStream.getTracks().forEach(track => track.stop());
+      myDesireLiveCameraStream = null;
+    }
+    const reason = err && err.name ? err.name + ': ' : '';
+    showToast('Camera/microphone access failed: ' + reason + ((err && err.message) || 'Check Chrome site permissions.'));
+  }
+}
+function stopLiveCameraPreview() {
+  if (myDesireLiveCameraStream) {
+    myDesireLiveCameraStream.getTracks().forEach(track => track.stop());
+  }
+  myDesireLiveCameraStream = null;
+  const preview = document.getElementById('liveCameraPreview');
+  const message = document.getElementById('livePreviewMessage');
+  const startButton = document.getElementById('liveCameraTestButton');
+  const stopButton = document.getElementById('stopLiveCameraButton');
+  if (preview) {
+    preview.pause();
+    preview.srcObject = null;
+    preview.style.display = 'none';
+  }
+  if (message) message.style.display = 'block';
+  if (startButton) startButton.style.display = 'block';
+  if (stopButton) stopButton.style.display = 'none';
+  const flip = document.getElementById('flipLiveCameraButton'); if (flip && myDesireLiveMode !== 'host') flip.style.display = 'none';
+}
+
+
+/* MY DESIRE — SUPABASE CONNECTION LAYER
+   Uses the existing posts table and public Storage bucket created in Supabase.
+   Only the publishable/anon key belongs in this browser app. Never use service_role here.
+*/
+const MY_DESIRE_SUPABASE_URL = (window.MY_DESIRE_CONFIG && window.MY_DESIRE_CONFIG.supabaseUrl) || "https://qdbjbnktvilqvlmxzuvp.supabase.co";
+let myDesireClient = null;
+let myDesireUser = null;
+let myDesirePosts = [];
+let pendingMediaFile = null;
+// The public publishable key is part of the app configuration. End users must
+// never be asked to provide backend credentials. RLS remains the security boundary.
+const MY_DESIRE_SUPABASE_PUBLISHABLE_KEY = (window.MY_DESIRE_CONFIG && window.MY_DESIRE_CONFIG.supabasePublishableKey) || "sb_publishable_1m_N9kVxzzu8pSfdzKJpSw_GVyyGVjW";
+const MY_DESIRE_KEY_STORAGE = "mydesire_supabase_publishable_key"; // legacy compatibility only
+
+function myDesireInitClient() {
+  if (myDesireClient) return true;
+  const key = MY_DESIRE_SUPABASE_PUBLISHABLE_KEY;
+  if (!key || !window.supabase || typeof window.supabase.createClient !== 'function') return false;
+  try {
+    myDesireClient = window.supabase.createClient(MY_DESIRE_SUPABASE_URL, key, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    });
+    return true;
+  } catch (error) {
+    console.error('MY DESIRE Supabase initialization failed:', error);
+    myDesireClient = null;
+    return false;
+  }
+}
+let myDesireAccessReady = false;
+let myDesireAdminRoles = [];
+
+// Render the initial Watch screen only after all MY DESIRE connection state
+// variables have been declared. Calling this earlier triggered a temporal
+// dead-zone ReferenceError and stopped the remaining app startup script.
+try {
+  renderWatchPage();
+} catch (error) {
+  console.error('MY DESIRE initial screen render failed:', error);
+}
+
+function mdGate(title, message, actions) {
+  const gate = document.getElementById('authGate');
+  if (!gate) return;
+  document.getElementById('authGateTitle').textContent = title;
+  document.getElementById('authGateMessage').textContent = message;
+  document.getElementById('authGateActions').innerHTML = actions || '';
+  gate.style.display = 'flex';
+}
+function mdHideGate() {
+  const gate = document.getElementById('authGate');
+  if (gate) gate.style.display = 'none';
+}
+function mdSafe(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+async function ensureMyDesireProfile() {
+  if (!myDesireClient || !myDesireUser) return;
+  const {data,error} = await myDesireClient.from('profiles').select('id').eq('id',myDesireUser.id).maybeSingle();
+  if (error) throw error;
+  if (data) return;
+  const meta = myDesireUser.user_metadata || {};
+  const emailPrefix = (myDesireUser.email || 'member').split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,18) || 'member';
+  const username = `${emailPrefix}_${myDesireUser.id.replace(/-/g,'').slice(0,6)}`;
+  const {error:insertError} = await myDesireClient.from('profiles').insert({
+    id: myDesireUser.id,
+    username,
+    full_name: meta.full_name || emailPrefix
+  });
+  if (insertError) throw insertError;
+}
+async function ensureMyDesireAccess() {
+  myDesireAccessReady = !!myDesireUser;
+  myDesireAdminRoles = [];
+  const gate = document.getElementById('authGate');
+  if (!myDesireUser) {
+    if (gate) mdHideGate();
+    const adminButton = document.getElementById('adminToolsButton');
+    if (adminButton) adminButton.style.display = 'none';
+    return true;
+  }
+  if (myDesireClient) {
+    try {
+      // Use the server-side role checker so phone clients do not depend on direct
+      // SELECT access to membership_roles (which may be blocked by RLS).
+      const [moderatorResult, founderResult] = await Promise.all([
+        myDesireClient.rpc('my_desire_is_moderator'),
+        myDesireClient.rpc('my_desire_is_founder')
+      ]);
+      if (!moderatorResult.error && moderatorResult.data === true) myDesireAdminRoles = ['moderator'];
+      if (!founderResult.error && founderResult.data === true) myDesireAdminRoles = ['founder'];
+      if (moderatorResult.error) console.warn('Moderator role check unavailable:', moderatorResult.error.message);
+      if (founderResult.error) console.warn('Founder role check unavailable:', founderResult.error.message);
+    } catch (e) { console.warn('Optional role lookup unavailable:', e); }
+    try { await ensureMyDesireProfile(); } catch (e) { console.warn('Profile setup deferred:', e); }
+  }
+  if (gate) mdHideGate();
+  const adminButton = document.getElementById('adminToolsButton');
+  if (adminButton) adminButton.style.display = myDesireAdminRoles.some(r => ['founder','administrator','admin','moderator'].includes(r)) ? 'inline-block' : 'none';
+  return true;
+}
+window.retryMyDesireAccess = async function(){ await ensureMyDesireAccess(); };
+window.openAdminTools = async function(){
+  if (!myDesireClient || !myDesireUser) { showToast('Log in first.'); return; }
+  const [moderatorResult, founderResult] = await Promise.all([
+    myDesireClient.rpc('my_desire_is_moderator'),
+    myDesireClient.rpc('my_desire_is_founder')
+  ]);
+  if (moderatorResult.error || founderResult.error) {
+    showToast('Admin verification failed. Apply the latest security SQL and sign in again.');
+    console.error('Admin role verification:', moderatorResult.error || founderResult.error);
+    return;
+  }
+  const isFounder = founderResult.data === true;
+  const isModerator = moderatorResult.data === true || isFounder;
+  if (!isModerator) { showToast('Administrator permission required.'); return; }
+  let founderPanel = '';
+  if (isFounder) {
+    const {data:users,error:userError} = await myDesireClient.rpc('my_desire_founder_list_users');
+    if (userError) founderPanel = `<p class="card">Founder user controls need the latest Supabase security SQL applied: ${mdSafe(userError.message)}</p>`;
+    else {
+      const rows = Array.isArray(users) ? users : [];
+      founderPanel = `<h4 style="margin:14px 0 8px;">Founder account controls</h4><div style="max-height:48dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;">${rows.map(u => `<div class="card"><strong>${mdSafe(u.full_name || u.email || 'Member')}</strong><p style="font-size:12px;color:var(--muted);">${mdSafe(u.email || '')} · ${Number(u.post_count || 0)} posts · ${u.is_suspended ? 'Suspended' : 'Active'}</p>${u.id !== myDesireUser.id ? `<div style="display:flex;gap:7px;margin-top:8px;"><button class="btn-secondary" onclick="founderSetUserSuspended('${u.id}',${!u.is_suspended})">${u.is_suspended ? 'Restore account' : 'Suspend account'}</button><button class="btn-danger" onclick="founderDeleteUser('${u.id}')">Delete account</button></div>` : `<div style="margin-top:8px;"><small>Your Founder account</small><button class="btn-danger" style="display:block;margin-top:7px;" onclick="founderDeleteUser('${u.id}')">Delete my account</button></div>`}</div>`).join('') || '<p class="card">No registered accounts found.</p>'}</div>`;
+    }
+  }
+  openModal(`<h3 style="margin-bottom:8px;">Admin moderation</h3><p style="font-size:12px;color:var(--muted);">Administrators can remove violating posts. Account suspension and permanent account deletion are Founder-only.</p>${founderPanel}<button class="btn-secondary" style="width:100%;margin-top:10px;" onclick="closeModal()">Close</button>`);
+};
+window.founderSetUserSuspended = async function(userId,suspend){
+  if (!confirm(suspend ? 'Suspend this account?' : 'Restore this account?')) return;
+  const {error} = await myDesireClient.rpc('my_desire_founder_set_user_suspended',{p_user_id:userId,p_suspend:suspend});
+  if (error) { showToast('Account update failed: '+error.message); return; }
+  showToast(suspend ? 'Account suspended.' : 'Account restored.'); await openAdminTools();
+};
+window.founderDeleteUser = async function(userId){
+  if (!myDesireClient || !myDesireUser) { showToast('Sign in as the Founder first.'); return; }
+  const deletingSelf = String(userId) === String(myDesireUser.id);
+  const warning = deletingSelf ? 'You are about to permanently delete YOUR FOUNDER ACCOUNT. You will be signed out and this cannot be undone. Continue?' : 'Permanently delete this account and its app data? This cannot be undone.';
+  if (!confirm(warning)) return;
+  if (!confirm(deletingSelf ? 'FINAL CONFIRMATION: permanently delete your own Founder account?' : 'Final confirmation: permanently delete this user?')) return;
+  try {
+    const {data,error} = await myDesireClient.functions.invoke('admin-delete-user',{body:{user_id:userId}});
+    if (error) throw error;
+    if (deletingSelf) {
+      await myDesireClient.auth.signOut();
+      myDesireUser = null;
+      updateAccountPill();
+      showToast('Founder account deleted. You have been signed out.');
+      openAccount();
+      return;
+    }
+    showToast('Account deletion completed.');
+    await openAdminTools();
+  } catch (error) {
+    showToast('Account deletion failed: ' + (error?.message || 'Check the admin-delete-user Edge Function deployment.'));
+  }
+};
+
+function openAccount() {
+  const configured = !!myDesireClient;
+  openModal(`
+    <h3 style="margin-bottom:8px;">My Desire Account</h3>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">${myDesireUser ? 'Signed in as ' + myDesireUser.email : 'Sign in or create an account to publish photos and videos.'}</p>
+    ${!configured ? `<p style="font-size:12px;color:var(--muted);margin:10px 0;">MY DESIRE is connecting to its secure service. Please check your internet connection and reload the app. You do not need to enter a Supabase key.</p><button class="btn-primary" onclick="retryMyDesireConnection()">Retry connection</button>` : ''}
+    ${configured && !myDesireUser ? `<label style="font-size:12px;color:var(--muted);display:block;margin:10px 0 5px;">Email</label><input class="input" id="mdEmail" type="email" autocomplete="email" placeholder="Your email" style="margin-bottom:8px;"><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:5px;">Password</label><input class="input" id="mdPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters" style="margin-bottom:10px;"><div style="border-top:1px solid var(--border);margin:12px 0;padding-top:10px;"><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:5px;">Full name (for new registration)</label><input class="input" id="mdSignupFullName" autocomplete="name" placeholder="Your full name" style="margin-bottom:8px;"><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:5px;">Phone (optional)</label><input class="input" id="mdSignupPhone" autocomplete="tel" placeholder="Phone number" style="margin-bottom:10px;"></div><button class="btn-primary" onclick="signInMyDesire()">Log in</button><button type="button" class="btn-secondary" style="width:100%;margin-top:8px;" onclick="requestMyDesirePasswordReset()">Forgot password?</button><button id="mdCreateAccountBtn" type="button" class="btn-secondary" style="width:100%;margin-top:8px;">Create free account</button>` : ''}
+    ${myDesireUser ? `<button class="btn-danger" style="width:100%;margin-top:10px;" onclick="signOutMyDesire()">Log out</button>` : ''}
+    <button class="btn-secondary" style="width:100%;margin-top:10px;" onclick="closeModal()">Close</button>
+  `);
+  const createButton = document.getElementById('mdCreateAccountBtn');
+  if (createButton) createButton.addEventListener('click', () => {
+    signUpMyDesire().catch(error => showToast('Registration failed: ' + (error?.message || 'Please try again.')));
+  });
+}
+window.retryMyDesireConnection = async function() {
+  try {
+    await loadMyDesireSupabaseLibrary();
+    closeModal();
+    openAccount();
+  } catch (error) {
+    showToast('MY DESIRE cloud service is not connected yet. The app remains available in local mode.');
+    console.info('MY DESIRE cloud connection deferred:', error?.message || error);
+  }
+};
+// Password recovery uses Supabase Auth email recovery. The recovery link returns to this app.
+async function requestMyDesirePasswordReset() {
+  if (!myDesireClient) { showToast('Secure account service is not connected.'); return; }
+  const email = (document.getElementById('mdEmail')?.value || '').trim();
+  if (!email) { showToast('Enter your registered email address first.'); return; }
+  const redirectTo = window.location.origin + window.location.pathname;
+  const {error} = await myDesireClient.auth.resetPasswordForEmail(email, {redirectTo});
+  if (error) { showToast('Password reset could not be sent: ' + error.message); return; }
+  closeModal();
+  showToast('If this email is registered, a password reset link has been sent. Check your inbox and spam folder.');
+}
+async function saveRecoveredMyDesirePassword() {
+  if (!myDesireClient) { showToast('Secure account service is not connected. Reload MY DESIRE and open the recovery link again.'); return; }
+  const password = document.getElementById('mdNewPassword')?.value || '';
+  const confirm = document.getElementById('mdConfirmPassword')?.value || '';
+  if (password.length < 8) { showToast('Use at least 8 characters for your new password.'); return; }
+  if (password !== confirm) { showToast('The passwords do not match.'); return; }
+  const {error} = await myDesireClient.auth.updateUser({password});
+  if (error) { showToast('Password update failed: ' + error.message); return; }
+  closeModal();
+  showToast('Your password has been updated. You can now log in with it.');
+}
+function showMyDesireRecoveryForm() {
+  openModal(`<h3 style="margin-bottom:8px;">Set a new password</h3><p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Choose a new password for your account.</p><label class="field-label">New password</label><input class="input" id="mdNewPassword" type="password" autocomplete="new-password" placeholder="At least 8 characters" style="margin-bottom:8px;"><label class="field-label">Confirm new password</label><input class="input" id="mdConfirmPassword" type="password" autocomplete="new-password" placeholder="Enter it again" style="margin-bottom:12px;"><button class="btn-primary" style="width:100%;" onclick="saveRecoveredMyDesirePassword()">Update password</button>`);
+}
+// Auth listeners are registered after the Supabase client is initialized below.
+
+async function signInMyDesire() {
+  if (!myDesireClient) { showToast('MY DESIRE is still connecting. Tap Retry connection and try again.'); return; }
+  const email = document.getElementById('mdEmail')?.value.trim();
+  const password = document.getElementById('mdPassword')?.value || '';
+  if (!email || !password) { showToast('Enter your email and password'); return; }
+  const {data,error} = await myDesireClient.auth.signInWithPassword({email,password});
+  if (error) { showToast(error.message); return; }
+  myDesireUser = data.user; closeModal(); updateAccountPill();
+  const accessReady = await ensureMyDesireAccess();
+  if (accessReady) { await loadSupabasePosts(); showToast('Welcome back to MY DESIRE'); await handleIncomingMyDesireLive(); }
+}
+async function signUpMyDesire() {
+  const button = document.getElementById('mdCreateAccountBtn');
+  try {
+    if (!myDesireClient) { showToast('Supabase is not connected. Please reconnect and try again.'); return; }
+    const email = document.getElementById('mdEmail')?.value.trim();
+    const password = document.getElementById('mdPassword')?.value || '';
+    const fullName = (document.getElementById('mdSignupFullName')?.value || '').trim();
+    const phone = (document.getElementById('mdSignupPhone')?.value || '').trim();
+    if (!email || password.length < 6 || !fullName) {
+      showToast('Enter your email, password (at least 6 characters), and full name');
+      return;
+    }
+    if (button) { button.disabled = true; button.textContent = 'Creating account…'; }
+    const {data,error} = await myDesireClient.auth.signUp({
+      email,password,options:{data:{full_name:fullName,phone}}
+    });
+    if (error) { showToast('Registration failed: ' + error.message); return; }
+    if (data.session && data.user) {
+      myDesireUser = data.user;
+      closeModal(); updateAccountPill();
+      await ensureMyDesireAccess();
+      showToast('Account created. Welcome to MY DESIRE!');
+      await handleIncomingMyDesireLive();
+    } else {
+      closeModal();
+      mdGate('Confirm your email','Your account has been created. Confirm your email, then log in to start using MY DESIRE.', '<button class="btn-primary gate-action" onclick="openAccount()">Return to log in</button>');
+      showToast('Registration submitted. Check your email, then log in.');
+    }
+  } catch (error) {
+    showToast('Registration failed: ' + (error?.message || 'Please try again.'));
+  } finally {
+    if (button && button.isConnected) {
+      button.disabled = false;
+      button.textContent = 'Create free account';
+    }
+  }
+}
+window.signUpMyDesire = signUpMyDesire;
+async function signOutMyDesire() {
+  if (myDesireClient) await myDesireClient.auth.signOut();
+  myDesireUser = null; myDesireAccessReady = false; myDesireAdminRoles = [];
+  updateAccountPill(); closeModal();
+  mdGate('Welcome to MY DESIRE','Log in or create a free account to continue.', '<button class="btn-primary gate-action" onclick="openAccount()">Log in / Create account</button>');
+  showToast('You are logged out');
+}
+function updateAccountPill() {
+  const el = document.getElementById('accountPill');
+  if (el) el.textContent = myDesireUser ? 'Account' : (myDesireClient ? 'Log in' : 'Connect');
+  const liveUrl = document.getElementById('liveWorkerUrl');
+  if (liveUrl) liveUrl.value = localStorage.getItem('mydesire_live_api_url') || 'https://wandering-math-4ab0.mydesirexyz.workers.dev';
+}
+function myDesireRowToReel(p) {
+  const name = p.profiles?.username || ('member-' + String(p.user_id || '').slice(0,6));
+  return {
+    id: p.id, creator: '@' + name.replace(/^@/, ''), category: 'Community',
+    title: p.caption || 'A moment shared on My Desire', desc: p.caption || '',
+    caption: p.caption || '', tags: ['#MyDesire'], scene: 'aurora',
+    photoDataUrl: p.media_type === 'image' ? p.media_url : '',
+    mediaUrl: p.media_url, mediaType: p.media_type,
+    match: 96, likes: 0, comments: [], createdAt: p.created_at, userId: p.user_id
+  };
+}
+async function loadSupabasePosts() {
+  if (!myDesireClient) return;
+  const {data,error} = await myDesireClient.from('posts').select('id,user_id,media_url,media_type,caption,created_at').order('created_at',{ascending:false}).limit(50);
+  if (error) { showToast('Feed error: ' + error.message); return; }
+  myDesirePosts = data || [];
+  if (typeof renderWatchPage === 'function') renderWatchPage();
+  if (myDesirePosts.length) {
+    state.reels = myDesirePosts.map(myDesireRowToReel);
+    state.currentIndex = 0;
+    renderFeed();
+    if (document.getElementById('discoverGrid')) renderDiscover();
+    if (document.getElementById('profileReelsList')) renderProfile();
+  } else {
+    state.reels = [];
+    if (typeof renderWatchPage === 'function') renderWatchPage();
+    renderFeed();
+    document.getElementById('reelTitle').textContent = 'Your community starts here';
+    document.getElementById('reelDesc').textContent = 'Be the first to share a photo or video.';
+    document.getElementById('reelCreator').textContent = '@mydesire';
+  }
+}
+async function myDesireRestoreSession() {
+  if (!myDesireClient) { await ensureMyDesireAccess(); return; }
+  const {data,error} = await myDesireClient.auth.getSession();
+  if (error) { console.error('MY DESIRE session error:',error); }
+  myDesireUser = data.session?.user || null;
+  updateAccountPill();
+  const accessReady = await ensureMyDesireAccess();
+  if (accessReady) { await loadSupabasePosts(); await handleIncomingMyDesireLive(); }
+}
+// Start the interface independently. Supabase is an optional cloud service:
+// a slow, blocked or missing CDN must never prevent the app shell from opening.
+let myDesireSupabaseLoadPromise = null;
+function loadMyDesireSupabaseLibrary() {
+  if (window.supabase && typeof window.supabase.createClient === 'function') return Promise.resolve(true);
+  if (myDesireSupabaseLoadPromise) return myDesireSupabaseLoadPromise;
+  myDesireSupabaseLoadPromise = new Promise((resolve, reject) => {
+    const sources = [
+      'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
+      'https://unpkg.com/@supabase/supabase-js@2'
+    ];
+    const trySource = (index) => {
+      if (window.supabase && typeof window.supabase.createClient === 'function') return resolve(true);
+      if (index >= sources.length) return reject(new Error('Cloud service library is unavailable. The app can still be browsed.'));
+      const script = document.createElement('script');
+      script.src = sources[index];
+      script.async = true;
+      script.onload = () => window.supabase && typeof window.supabase.createClient === 'function' ? resolve(true) : trySource(index + 1);
+      script.onerror = () => trySource(index + 1);
+      document.head.appendChild(script);
+    };
+    trySource(0);
+  }).then(() => {
+    if (!myDesireInitClient()) throw new Error('Supabase client could not be initialized.');
+    myDesireClient.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') showMyDesireRecoveryForm();
+      if (event === 'SIGNED_OUT') {
+        myDesireUser = null;
+        myDesireAccessReady = false;
+        myDesireAdminRoles = [];
+        updateAccountPill();
+      }
+    });
+    return myDesireRestoreSession().then(() => true);
+  }).catch(error => {
+    myDesireSupabaseLoadPromise = null;
+    throw error;
+  });
+  return myDesireSupabaseLoadPromise;
+}
+// Give the browser time to paint the app first; cloud initialization runs in the background.
+window.setTimeout(() => {
+  loadMyDesireSupabaseLibrary().catch(error => console.info('MY DESIRE opened in offline/local mode:', error.message));
+}, 900);
+// Replace the local-only photo picker with a real image/video picker.
+function handlePhotoPick(event) {
+  const file = event && event.target && event.target.files && event.target.files[0];
+  if (!file) return;
+  if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) {
+    showToast('Choose a photo or video recorded on your phone.'); return;
+  }
+  pendingMediaFile = file;
+  pendingPhotoDataUrl = '';
+  const wrap = document.getElementById('photoPreviewWrap');
+  if (!wrap) { showToast('Preview area is unavailable.'); return; }
+  const url = URL.createObjectURL(file);
+  if (file.type.startsWith('image/')) {
+    wrap.innerHTML = `<img id="photoPreviewImg" alt="Selected photo preview" src="${url}" style="width:100%;max-height:260px;object-fit:contain;"><button type="button" class="remove-photo-btn" onclick="clearPickedPhoto()">✕ Remove Photo</button>`;
+  } else {
+    wrap.innerHTML = `<video controls playsinline style="width:100%;max-height:260px;object-fit:contain;background:#000" src="${url}"></video><button type="button" class="remove-photo-btn" onclick="clearPickedPhoto()">✕ Remove Video</button>`;
+  }
+  wrap.style.display = 'block';
+  const status = document.getElementById('createCameraStatus');
+  if (status) status.textContent = (file.type.startsWith('image/') ? 'Photo' : 'Video') + ' captured and ready to publish.';
+  showToast('Media captured. Add a caption and publish when ready.');
+}
+function clearPickedPhoto() {
+  pendingPhotoDataUrl = ''; pendingMediaFile = null;
+  ['createPhotoInput','createPhotoRearCapture','createPhotoFrontCapture','createVideoRearCapture','createVideoFrontCapture'].forEach(id => {
+    const input = document.getElementById(id); if (input) input.value = '';
+  });
+  const wrap = document.getElementById('photoPreviewWrap');
+  if (wrap) { wrap.innerHTML = '<img id="photoPreviewImg" alt="Selected preview" /><button type="button" class="remove-photo-btn" onclick="clearPickedPhoto()">✕ Remove Photo</button>'; wrap.style.display = 'none'; }
+}
+// Publishing writes the existing database schema: posts(user_id, media_url, media_type, caption).
+async function uploadMyDesireMedia(file, path, onProgress) {
+  if (file.type.startsWith('video/')) {
+    if (!window.tus || !window.tus.Upload) {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/tus-js-client@4/dist/tus.min.js';
+        script.async = true;
+        script.onload = () => window.tus && window.tus.Upload ? resolve() : reject(new Error('Video upload library is unavailable.'));
+        script.onerror = () => { const fallback = document.createElement('script'); fallback.src = 'https://unpkg.com/tus-js-client@4/dist/tus.min.js'; fallback.async = true; fallback.onload = () => window.tus && window.tus.Upload ? resolve() : reject(new Error('Video upload library is unavailable.')); fallback.onerror = () => reject(new Error('Video upload library could not load.')); document.head.appendChild(fallback); };
+        document.head.appendChild(script);
+      });
+    }
+    const {data:sessionData,error:sessionError} = await myDesireClient.auth.getSession();
+    if (sessionError || !sessionData.session?.access_token) throw new Error('Your login session expired. Log in again.');
+    return await new Promise((resolve,reject) => {
+      const upload = new tus.Upload(file, {
+        endpoint: MY_DESIRE_SUPABASE_URL + '/storage/v1/upload/resumable',
+        retryDelays: [0,1000,3000,5000,10000],
+        chunkSize: 6 * 1024 * 1024,
+        headers: {
+          authorization: 'Bearer ' + sessionData.session.access_token,
+          apikey: MY_DESIRE_SUPABASE_PUBLISHABLE_KEY
+        },
+        metadata: { bucketName: 'posts', objectName: path, contentType: file.type, cacheControl: '3600' },
+        onError: error => reject(error),
+        onProgress: (uploaded,total) => onProgress(Math.round(uploaded / total * 100)),
+        onSuccess: () => resolve(true)
+      });
+      upload.findPreviousUploads().then(previous => {
+        if (previous.length) upload.resumeFromPreviousUpload(previous[0]);
+        upload.start();
+      }).catch(reject);
+    });
+  }
+  const {error} = await myDesireClient.storage.from('posts').upload(path,file,{upsert:false,contentType:file.type,cacheControl:'3600'});
+  if (error) throw error;
+  onProgress(100);
+  return true;
+}
+async function publishReel() {
+  if (!myDesireUser) { showToast('Log in or create a free account before publishing.'); openAccount(); return; }
+  const title = document.getElementById('createTitle').value.trim();
+  const desc = document.getElementById('createDesc').value.trim();
+  if (!title && !desc) { showToast('Add a title or description first'); return; }
+  if (!myDesireClient) { showToast('Tap Connect and add your Supabase publishable key first'); openAccount(); return; }
+  if (!myDesireUser) { showToast('Log in before publishing'); openAccount(); return; }
+  if (!pendingMediaFile) { showToast('Choose a photo or video first'); return; }
+  const file = pendingMediaFile;
+  if (!(file.type.startsWith('image/') || file.type.startsWith('video/'))) { showToast('Only photos and videos are supported'); return; }
+  // App-side allowance: up to 500 MB for videos. The Supabase posts bucket must also be set to 500 MB.
+  const maxBytes = file.type.startsWith('video/') ? 500 * 1024 * 1024 : 15 * 1024 * 1024;
+  if (file.size > maxBytes) { showToast(file.type.startsWith('video/') ? 'Video must be 500 MB or smaller' : 'Photo must be 15 MB or smaller'); return; }
+  const button = document.getElementById('publishReelButton');
+  const wrap = document.getElementById('uploadProgressWrap');
+  const bar = document.getElementById('uploadProgressBar');
+  const status = document.getElementById('uploadProgressText');
+  if (button) button.disabled = true;
+  if (wrap) wrap.style.display = 'block';
+  if (bar) bar.style.width = '0%';
+  if (status) status.textContent = 'Preparing upload… keep this page open.';
+  const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const path = `${myDesireUser.id}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext || 'bin'}`;
+  try {
+    await uploadMyDesireMedia(file,path,percent => {
+      if (bar) bar.style.width = percent + '%';
+      if (status) status.textContent = `Uploading ${percent}%`;
+    });
+    if (status) status.textContent = 'Saving post…';
+    const {data:urlData} = myDesireClient.storage.from('posts').getPublicUrl(path);
+    const caption = [title,desc].filter(Boolean).join(' — ');
+    const {error:insertError} = await myDesireClient.from('posts').insert({
+      user_id: myDesireUser.id, media_url: urlData.publicUrl,
+      media_type: file.type.startsWith('video/') ? 'video' : 'image', caption
+    });
+    if (insertError) {
+      await myDesireClient.storage.from('posts').remove([path]);
+      throw new Error('Upload completed, but the post could not be saved: ' + insertError.message);
+    }
+    document.getElementById('createTitle').value = '';
+    document.getElementById('createDesc').value = '';
+    document.getElementById('createTags').value = '';
+    clearPickedPhoto();
+    if (status) status.textContent = 'Published successfully.';
+    await loadSupabasePosts(); switchScreen('home'); showToast('Published to My Desire!');
+  } catch (error) {
+    if (status) status.textContent = 'Upload failed: ' + (error.message || 'Please try again.');
+    showToast('Upload failed: ' + (error.message || 'Please try again.'));
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+// LiveKit-powered broadcasting. The token is issued by a Cloudflare Worker; secrets never enter this browser file.
+let myDesireLiveRoom = null;
+let myDesireActiveStreamId = null;
+let myDesireLiveMode = null;
+let myDesireLiveKit = null;
+function saveLiveApiUrl() {
+  const value = (document.getElementById('liveWorkerUrl')?.value || 'https://wandering-math-4ab0.mydesirexyz.workers.dev').trim().replace(/\/$/,'');
+  if (!/^https:\/\//i.test(value)) { showToast('Enter your HTTPS Cloudflare Worker URL'); return; }
+  localStorage.setItem('mydesire_live_api_url',value);
+  showToast('Live connection saved on this device');
+}
+async function liveApi(action,body={}) {
+  const base = (localStorage.getItem('mydesire_live_api_url') || 'https://wandering-math-4ab0.mydesirexyz.workers.dev').replace(/\/$/,'');
+  if (!base) throw new Error('Save your Cloudflare Live Worker URL first.');
+  if (!myDesireClient) throw new Error('Connect Supabase and log in first.');
+  const {data,error} = await myDesireClient.auth.getSession();
+  if (error || !data.session?.access_token) throw new Error('Please log in again.');
+  const response = await fetch(base + '/api/live/' + action, {
+    method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer ' + data.session.access_token}, body:JSON.stringify(body)
+  });
+  const result = await response.json().catch(()=>({}));
+  if (!response.ok) throw new Error((result.error || 'Live service request failed.') + ' (HTTP ' + response.status + ')');
+  return result;
+}
+async function loadLiveKit() {
+  if (!myDesireLiveKit) myDesireLiveKit = await import('https://cdn.jsdelivr.net/npm/livekit-client@2.15.6/dist/livekit-client.esm.mjs');
+  return myDesireLiveKit;
+}
+function setLiveStatus(message) { const el=document.getElementById('liveStatus'); if(el) el.textContent=message; }
+function attachLiveTrack(track,container) {
+  const element = track.attach();
+  if (track.kind === 'video') { element.autoplay=true; element.playsInline=true; element.style.width='100%'; element.style.maxHeight='58vh'; element.style.objectFit='contain'; element.style.background='#000'; }
+  if (track.kind === 'audio') element.autoplay=true;
+  container.appendChild(element);
+}
+async function startLiveBroadcast() {
+  const button=document.getElementById('startLiveButton');
+  let localTracks=[];
+  let cameraWasReady=false;
+  try {
+    if (!myDesireClient || !myDesireUser) { showToast('Log in before going live'); openAccount(); return; }
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) throw new Error('Camera and microphone require the HTTPS My Desire website in Chrome.');
+    if (button) button.disabled=true;
+
+    // IMPORTANT: Open the phone camera directly first. Camera preview must not
+    // depend on the LiveKit token or Cloudflare Worker authorization.
+    setLiveStatus('Opening your phone camera…');
+    if (!myDesireLiveCameraStream) {
+      myDesireLiveCameraStream = await navigator.mediaDevices.getUserMedia({
+        video:{facingMode:{ideal:myDesireLiveFacing || 'user'}}, audio:true
+      });
+    }
+    const preview=document.getElementById('liveCameraPreview');
+    const previewMessage=document.getElementById('livePreviewMessage');
+    if (preview) {
+      preview.srcObject=myDesireLiveCameraStream;
+      preview.style.display='block';
+      await preview.play().catch(()=>{});
+    }
+    if (previewMessage) previewMessage.style.display='none';
+    const flip=document.getElementById('flipLiveCameraButton'); if(flip) flip.style.display='block';
+    const testButton=document.getElementById('liveCameraTestButton'); if(testButton) testButton.style.display='none';
+    const stopButton=document.getElementById('stopLiveCameraButton'); if(stopButton) stopButton.style.display='block';
+    updateLiveCameraSwitchLabel();
+    cameraWasReady=true;
+    setLiveStatus('Camera is ready. Requesting broadcast authorization…');
+
+    // Only after the camera is visibly running do we ask the Worker for a token.
+    const title=(document.getElementById('liveTitle')?.value || '').trim() || 'Live on My Desire';
+    const info=await liveApi('start',{title});
+    if (!info?.stream?.id || !info?.token || !info?.serverUrl) throw new Error('Live service returned incomplete room details. Check the deployed Worker and LiveKit settings.');
+    myDesireActiveStreamId=info.stream.id;
+
+    // Reuse the camera and microphone tracks already opened above.
+    // Do not stop them or call createLocalTracks again: that would request
+    // a second camera session and can fail on Android/Chrome.
+    setLiveStatus('Authorization received. Connecting to LiveKit…');
+    const kit=await loadLiveKit();
+    if (!myDesireLiveCameraStream || !myDesireLiveCameraStream.getVideoTracks().length) {
+      throw new Error('Camera preview stopped before LiveKit could publish it. Tap Test Camera & Microphone and try again.');
+    }
+    // LiveKit publishTrack requires LiveKit LocalTrack wrappers, not raw
+    // browser MediaStreamTrack objects. Wrap the already-open tracks so the
+    // browser camera is not requested a second time.
+    const videoMediaTrack=myDesireLiveCameraStream.getVideoTracks().find(track => track.readyState === 'live');
+    const audioMediaTrack=myDesireLiveCameraStream.getAudioTracks().find(track => track.readyState === 'live');
+    if (!videoMediaTrack) throw new Error('The camera track is no longer active. Run Test Camera & Microphone again.');
+    localTracks.push(new kit.LocalVideoTrack(videoMediaTrack, undefined, true));
+    if (audioMediaTrack) localTracks.push(new kit.LocalAudioTrack(audioMediaTrack, undefined, true));
+    const room=new kit.Room({adaptiveStream:true,dynacast:true});
+    myDesireLiveRoom=room; myDesireLiveMode='host';
+    const remote=document.getElementById('liveRemoteTracks'); if(remote) remote.innerHTML='';
+    room.on(kit.RoomEvent.TrackSubscribed,(track)=>{ const target=document.getElementById('liveRemoteTracks'); if(target) attachLiveTrack(track,target); });
+    room.on(kit.RoomEvent.Disconnected,()=>{ if(myDesireLiveMode==='host') setLiveStatus('Broadcast disconnected.'); });
+    await room.connect(info.serverUrl,info.token);
+    for (const localTrack of localTracks) {
+      if (localTrack.mediaStreamTrack?.readyState !== 'live') throw new Error('A camera or microphone track stopped before publishing.');
+      await room.localParticipant.publishTrack(localTrack);
+    }
+    const videoTrack=localTracks.find(t=>t.kind==='video');
+    if(videoTrack && preview){ preview.srcObject=myDesireLiveCameraStream; preview.style.display='block'; if(previewMessage) previewMessage.style.display='none'; await preview.play().catch(()=>{}); }
+    document.getElementById('endLiveButton').style.display='block';
+    const shareLive=document.getElementById('shareLiveButton'); if(shareLive) shareLive.style.display='block';
+    if (flip) flip.style.display='block';
+    updateLiveCameraSwitchLabel();
+    if(testButton) testButton.style.display='none';
+    if(stopButton) stopButton.style.display='none';
+    setLiveStatus('You are LIVE. Viewers can now join from Live Now.');
+    showToast('You are live on My Desire!'); await refreshLiveStreams();
+  } catch(error) {
+    // Do not stop the original MediaStream tracks here: they belong to the
+    // visible camera preview and should remain available for retrying Live.
+    if(myDesireActiveStreamId){ try{await liveApi('end',{streamId:myDesireActiveStreamId});}catch(_e){} }
+    if(myDesireLiveRoom){try{myDesireLiveRoom.disconnect();}catch(_e){} myDesireLiveRoom=null;}
+    myDesireActiveStreamId=null; myDesireLiveMode=null;
+
+    // If authorization or LiveKit fails, restore/retain the independent camera preview.
+    if (cameraWasReady && myDesireLiveCameraStream) {
+      const preview=document.getElementById('liveCameraPreview');
+      if(preview){preview.srcObject=myDesireLiveCameraStream;preview.style.display='block';await preview.play().catch(()=>{});}
+      const msg=document.getElementById('livePreviewMessage');if(msg)msg.style.display='none';
+      const flip=document.getElementById('flipLiveCameraButton');if(flip)flip.style.display='block';
+      const test=document.getElementById('liveCameraTestButton');if(test)test.style.display='none';
+      const stop=document.getElementById('stopLiveCameraButton');if(stop)stop.style.display='block';
+    }
+    const reason=error?.message || 'Unknown error';
+    setLiveStatus((cameraWasReady?'Camera preview is available. Broadcast failed: ':'Could not open camera: ') + reason);
+    showToast('Live error: ' + reason);
+  } finally { if(button) button.disabled=false; }
+}
+async function endLiveBroadcast() {
+  try {
+    if(myDesireActiveStreamId) await liveApi('end',{streamId:myDesireActiveStreamId});
+  } catch(error) { showToast('Could not update live status: ' + error.message); }
+  if(myDesireLiveRoom) myDesireLiveRoom.disconnect();
+  myDesireLiveRoom=null; myDesireActiveStreamId=null; myDesireLiveMode=null;
+  if (typeof stopLiveCameraPreview === 'function') stopLiveCameraPreview();
+  const video=document.getElementById('liveCameraPreview'); if(video){video.pause();video.srcObject=null;video.style.display='none';}
+  document.getElementById('livePreviewMessage').style.display='block';
+  document.getElementById('endLiveButton').style.display='none';
+  const shareLive=document.getElementById('shareLiveButton'); if(shareLive) shareLive.style.display='none';
+  const flip = document.getElementById('flipLiveCameraButton'); if (flip) flip.style.display='none';
+  document.getElementById('liveCameraTestButton').style.display='block';
+  setLiveStatus('Broadcast ended.'); await refreshLiveStreams(); showToast('Broadcast ended');
+}
+async function shareMyDesireLive(streamId=myDesireActiveStreamId) {
+  if(!streamId){showToast('Start a live broadcast before sharing.');return;}
+  const link='https://mydesirexyz.win/?live='+encodeURIComponent(streamId);
+  const title=(document.getElementById('liveTitle')?.value||'Live on MY DESIRE').trim();
+  try {
+    if(navigator.share) await navigator.share({title:'Join my MY DESIRE live',text:title+' — Join my live broadcast on MY DESIRE:',url:link});
+    else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(link);showToast('Live link copied. Share it with your friends.');}
+    else {window.prompt('Copy and share this live link:',link);}
+  } catch(e) { if(e?.name!=='AbortError') { try{window.prompt('Copy and share this live link:',link);}catch(_){} } }
+}
+function getPendingMyDesireLiveId(){
+  try{return new URLSearchParams(window.location.search).get('live');}catch(_e){return null;}
+}
+async function handleIncomingMyDesireLive(){
+  const streamId=getPendingMyDesireLiveId();
+  if(!streamId || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(streamId)) return;
+  if(!myDesireUser){showToast('Log in or create a free account to join this live broadcast.');openAccount();return;}
+  const ready=await ensureMyDesireAccess();
+  if(!ready)return;
+  switchScreen('live');
+  await joinLiveStream(streamId);
+}
+async function joinLiveStream(streamId) {
+  try {
+    if (!myDesireClient || !myDesireUser) { showToast('Log in to watch live streams'); openAccount(); return; }
+    setLiveStatus('Joining live stream…');
+    const info=await liveApi('join',{streamId});
+    const kit=await loadLiveKit();
+    const room=new kit.Room({adaptiveStream:true,dynacast:true});
+    myDesireLiveRoom=room; myDesireActiveStreamId=streamId; myDesireLiveMode='viewer';
+    const target=document.getElementById('liveRemoteTracks'); target.innerHTML='';
+    room.on(kit.RoomEvent.TrackSubscribed,(track)=>attachLiveTrack(track,target));
+    await room.connect(info.serverUrl,info.token);
+    document.getElementById('liveViewerTitle').textContent=info.stream.title || 'Watching Live';
+    document.getElementById('liveViewerCard').style.display='block';
+    setLiveStatus('Connected to live broadcast.');
+    document.getElementById('liveViewerCard').scrollIntoView({behavior:'smooth',block:'start'});
+  } catch(error) { showToast('Could not join live: ' + error.message); setLiveStatus(error.message); }
+}
+async function leaveLiveStream() {
+  if(myDesireLiveRoom) myDesireLiveRoom.disconnect();
+  myDesireLiveRoom=null; myDesireActiveStreamId=null; myDesireLiveMode=null;
+  document.getElementById('liveViewerCard').style.display='none';
+  document.getElementById('liveRemoteTracks').innerHTML='';
+  setLiveStatus('You left the live stream.');
+}
+async function refreshLiveStreams() {
+  const list=document.getElementById('liveStreamsList'); if(!list) return;
+  if(!myDesireClient || !myDesireUser){list.textContent='Log in to discover and join live broadcasts.';return;}
+  list.textContent='Loading live broadcasts…';
+  const {data,error}=await myDesireClient.from('live_streams').select('id,host_user_id,title,created_at,stream_status').eq('stream_status','live').order('created_at',{ascending:false}).limit(30);
+  if(error){list.textContent='Live list unavailable: '+error.message;return;}
+  if(!data?.length){list.textContent='No one is live right now. Start a broadcast and invite your community.';return;}
+  list.innerHTML=data.map(s=>`<div class="live-stream-row"><div><strong>🔴 ${escapeHtml(s.title || 'Live on My Desire')}</strong><small>Creator ${escapeHtml(String(s.host_user_id).slice(0,8))}…</small></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn-primary" style="width:auto;white-space:nowrap;" onclick="joinLiveStream('${s.id}')">Join Live</button><button class="btn-secondary" style="width:auto;white-space:nowrap;" onclick="shareMyDesireLive('${s.id}')">Share</button></div></div>`).join('');
+}
+
+
+// My Desire Shorts: one authoritative renderer. This replaces earlier overlapping
+// autoplay patches so the video source is assigned and played only once per reel.
+(function () {
+  const baseRenderFeed = window.renderFeed;
+  const video = document.getElementById('reelVideoBg');
+  const photo = document.getElementById('reelPhotoBg');
+  const canvas = document.getElementById('reelCanvas');
+  const stage = document.querySelector('#screen-home .reel-stage');
+  let activeUrl = '';
+  let playErrorShownFor = '';
+  let shortsSoundEnabled = false;
+  let touchStartX = 0, touchStartY = 0, touchMoved = false;
+
+  if (!video || !photo || !canvas || !stage) return;
+
+  function currentReel() {
+    const list = getVisibleReels();
+    return list[state.currentIndex] || null;
+  }
+  function mediaUrl(reel) {
+    return String(reel && (reel.mediaUrl || reel.media_url || reel.videoUrl || reel.video_url || reel.url || '') || '').trim();
+  }
+  function isVideo(reel, url) {
+    const type = String(reel && (reel.mediaType || reel.media_type || reel.type || '') || '').toLowerCase();
+    return type.includes('video') || /\.(mp4|webm|m4v|mov|ogv)(?:[?#]|$)/i.test(url);
+  }
+  function showPlayFallback() {
+    let button = document.getElementById('shortsPlayOverlay');
+    if (!button) {
+      button = document.createElement('button');
+      button.id = 'shortsPlayOverlay';
+      button.type = 'button';
+      button.textContent = '▶';
+      button.setAttribute('aria-label', 'Play Short');
+      button.style.cssText = 'position:absolute;z-index:30;left:50%;top:50%;transform:translate(-50%,-50%);width:68px;height:68px;border-radius:50%;border:2px solid white;background:#0009;color:white;font-size:30px;display:none;align-items:center;justify-content:center;';
+      stage.appendChild(button);
+    }
+    button.onclick = function (event) {
+      event.stopPropagation();
+      video.muted = !shortsSoundEnabled; video.volume = shortsSoundEnabled ? 1 : 0;
+      const result = video.play();
+      if (result && result.then) result.then(() => { button.style.display = 'none'; }).catch(() => {});
+      updateSoundButton();
+    };
+    return button;
+  }
+  const playButton = showPlayFallback();
+
+  function updateSoundButton() {
+    const button = document.getElementById('shortsSoundBtn');
+    const label = document.getElementById('shortsSoundLabel');
+    if (!button) return;
+    button.textContent = shortsSoundEnabled ? '🔊' : '🔇';
+    button.setAttribute('aria-label', shortsSoundEnabled ? 'Mute sound' : 'Turn sound on');
+    button.title = shortsSoundEnabled ? 'Mute sound' : 'Turn sound on';
+    if (label) label.textContent = shortsSoundEnabled ? 'Sound on' : 'Muted';
+  }
+
+  window.toggleShortsSound = function () {
+    shortsSoundEnabled = !shortsSoundEnabled;
+    video.muted = !shortsSoundEnabled;
+    video.volume = shortsSoundEnabled ? 1 : 0;
+    updateSoundButton();
+    if (shortsSoundEnabled) {
+      // This play call is made directly from the user's tap, allowing Android
+      // browsers to grant audio playback when their media policy permits it.
+      const result = video.play();
+      if (result && typeof result.catch === 'function') {
+        result.catch(() => {
+          shortsSoundEnabled = false;
+          video.muted = true;
+          video.volume = 0;
+          updateSoundButton();
+          if (typeof showToast === 'function') showToast('Sound could not start. Tap the sound button again.');
+        });
+      }
+    }
+  };
+  updateSoundButton();
+
+  function attemptPlay() {
+    const screen = document.getElementById('screen-home');
+    if (!screen || !screen.classList.contains('active') || video.style.display === 'none') return;
+    video.muted = !shortsSoundEnabled;
+    video.defaultMuted = true;
+    video.volume = shortsSoundEnabled ? 1 : 0;
+    const result = video.play();
+    if (result && typeof result.then === 'function') {
+      result.then(() => { playButton.style.display = 'none'; })
+        .catch(() => { playButton.style.display = 'flex'; });
+    } else if (video.paused) {
+      playButton.style.display = 'flex';
+    }
+  }
+
+  video.controls = false;
+  video.removeAttribute('controls');
+  video.playsInline = true;
+  video.setAttribute('playsinline', '');
+  video.setAttribute('webkit-playsinline', '');
+  video.setAttribute('muted', '');
+  video.setAttribute('autoplay', '');
+  video.setAttribute('loop', '');
+  video.addEventListener('loadedmetadata', attemptPlay);
+  video.addEventListener('loadeddata', attemptPlay);
+  video.addEventListener('canplay', attemptPlay);
+  video.addEventListener('playing', () => { playButton.style.display = 'none'; });
+  video.addEventListener('error', () => {
+    playButton.style.display = 'flex';
+    if (playErrorShownFor !== activeUrl && typeof showToast === 'function') {
+      playErrorShownFor = activeUrl;
+      showToast('This video could not load. Please check that its Supabase storage URL is accessible.');
+    }
+  });
+
+  window.renderFeed = function () {
+    if (typeof baseRenderFeed === 'function') baseRenderFeed();
+    const reel = currentReel();
+    if (!reel) return;
+    const url = mediaUrl(reel);
+    if (isVideo(reel, url) && url) {
+      photo.style.display = 'none';
+      canvas.style.display = 'none';
+      video.style.display = 'block';
+      video.style.position = 'absolute';
+      video.style.inset = '0';
+      video.style.width = '100%';
+      video.style.height = '100%';
+      video.style.objectFit = 'cover';
+      video.style.zIndex = '1';
+      video.style.pointerEvents = 'none';
+      video.preload = 'auto';
+      if (activeUrl !== url) {
+        video.pause();
+        video.removeAttribute('src');
+        video.src = url;
+        activeUrl = url;
+        playErrorShownFor = '';
+        video.load();
+      }
+      // Attempt immediately (the Shorts navigation tap/swipe is a user gesture),
+      // then retry when the browser has buffered enough media to start.
+      attemptPlay();
+      [120, 450, 1000, 1800].forEach(ms => setTimeout(attemptPlay, ms));
+    } else {
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      video.style.display = 'none';
+      activeUrl = '';
+      playButton.style.display = 'none';
+      const imageUrl = reel.photoDataUrl || (url && !isVideo(reel, url) ? url : '');
+      if (imageUrl) {
+        photo.src = imageUrl;
+        photo.style.display = 'block';
+        canvas.style.display = 'none';
+      }
+    }
+    const like = document.getElementById('likeBtn');
+    const rail = stage.querySelector('.action-rail');
+    if (rail) { rail.style.display = 'flex'; rail.style.visibility = 'visible'; rail.style.opacity = '1'; rail.style.zIndex = '9'; }
+    if (like) { like.style.display = 'flex'; like.style.visibility = 'visible'; like.style.opacity = '1'; }
+  };
+
+  // Vertical swipe navigation remains unchanged.
+  if (!stage.dataset.shortsSwipeBound) {
+    stage.dataset.shortsSwipeBound = '1';
+    stage.style.touchAction = 'none';
+    stage.addEventListener('touchstart', event => {
+      if (!event.touches || !event.touches.length) return;
+      touchStartX = event.touches[0].clientX;
+      touchStartY = event.touches[0].clientY;
+      touchMoved = false;
+    }, { passive: true });
+    stage.addEventListener('touchmove', event => {
+      if (!event.touches || !event.touches.length) return;
+      const dx = event.touches[0].clientX - touchStartX;
+      const dy = event.touches[0].clientY - touchStartY;
+      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) {
+        touchMoved = true;
+        if (event.cancelable) event.preventDefault();
+      }
+    }, { passive: false });
+    stage.addEventListener('touchend', event => {
+      if (!touchMoved) return;
+      const point = event.changedTouches && event.changedTouches[0];
+      if (!point) return;
+      const dy = point.clientY - touchStartY;
+      const dx = point.clientX - touchStartX;
+      if (Math.abs(dy) > 55 && Math.abs(dy) > Math.abs(dx) * 1.15) {
+        if (dy < 0) nextReel();
+        else prevReel();
+      }
+      touchMoved = false;
+    }, { passive: true });
+    stage.addEventListener('wheel', event => {
+      if (Math.abs(event.deltaY) > 20) {
+        if (event.deltaY > 0) nextReel();
+        else prevReel();
+      }
+    }, { passive: true });
+  }
+
+  document.querySelectorAll('#screen-home button[onclick="prevReel()"],#screen-home button[onclick="nextReel()"]')
+    .forEach(button => { button.style.display = 'none'; });
+
+  const originalSwitchScreen = window.switchScreen;
+  if (typeof originalSwitchScreen === 'function') {
+    window.switchScreen = function (name) {
+      if (name !== 'home') video.pause();
+      const result = originalSwitchScreen.apply(this, arguments);
+      if (name === 'home') {
+        window.renderFeed();
+        attemptPlay();
+      }
+      return result;
+    };
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) attemptPlay();
+  });
+})();
+
+</script>
+
+<script>
+/* MY DESIRE v10 social layer. Requires social-features.sql to be run first. */
+(function(){
+  const mdEscape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let mdLastTrackedPost = null;
+  let mdSocialReady = false;
+  let mdUnreadCount = 0;
+
+  async function mdRequireLogin(){
+    if(!myDesireClient){ showToast('Connect Supabase first.'); openAccount(); return false; }
+    if(!myDesireUser){ showToast('Log in to use social features.'); openAccount(); return false; }
+    return true;
+  }
+  async function mdRefreshSocial(){
+    if(!myDesireClient || !myDesireUser) return;
+    const ids = state.reels.map(r=>r.id).filter(Boolean);
+    if(!ids.length) return;
+    const [likesRes,commentsRes,followRes,profileRes] = await Promise.all([
+      myDesireClient.from('likes').select('post_id,user_id').in('post_id',ids),
+      myDesireClient.from('post_comments').select('post_id').in('post_id',ids),
+      myDesireClient.from('follows').select('following_id').eq('follower_id',myDesireUser.id),
+      myDesireClient.from('profiles').select('id,username,full_name').in('id',[...new Set(state.reels.map(r=>r.userId).filter(Boolean))])
+    ]);
+    for(const result of [likesRes,commentsRes,followRes,profileRes]) if(result.error){ console.warn('My Desire social refresh:',result.error.message); }
+    const likes = likesRes.data || [], comments = commentsRes.data || [];
+    const liked = new Set(likes.filter(x=>x.user_id===myDesireUser.id).map(x=>String(x.post_id)));
+    const counts = new Map(), commentCounts = new Map();
+    likes.forEach(x=>counts.set(String(x.post_id),(counts.get(String(x.post_id))||0)+1));
+    comments.forEach(x=>commentCounts.set(String(x.post_id),(commentCounts.get(String(x.post_id))||0)+1));
+    const profiles = new Map((profileRes.data||[]).map(p=>[p.id,p]));
+    state.likedIds = [...liked];
+    const followed = new Set((followRes.data||[]).map(x=>x.following_id));
+    state.reels.forEach(r=>{
+      r.likes = counts.get(String(r.id)) || 0;
+      r.commentsCount = commentCounts.get(String(r.id)) || 0;
+      if(r.userId && profiles.has(r.userId)){
+        const p=profiles.get(r.userId); r.creator='@'+(p.username || p.full_name || ('member-'+String(r.userId).slice(0,6))).replace(/^@/,'');
+      }
+      r.isFollowed = !!(r.userId && followed.has(r.userId));
+    });
+    state.following = state.reels.filter(r=>r.isFollowed).map(r=>r.creator);
+    mdSocialReady = true;
+    if(typeof mdOriginalRenderFeed==='function') mdOriginalRenderFeed();
+    if(document.getElementById('discoverGrid')) renderDiscover();
+    if(document.getElementById('profileReelsList')) renderProfile();
+  }
+
+  const mdOriginalRenderFeed = window.renderFeed;
+  window.renderFeed = function(){
+    if(typeof mdOriginalRenderFeed==='function') mdOriginalRenderFeed();
+    const list = typeof getVisibleReels==='function' ? getVisibleReels() : [];
+    const reel = list[state.currentIndex];
+    if(!reel) return;
+    const likeCount=document.getElementById('likeCount'); if(likeCount) likeCount.textContent=String(reel.likes||0);
+    const commentCount=document.getElementById('commentCount'); if(commentCount) commentCount.textContent=String(reel.commentsCount ?? (reel.comments||[]).length);
+    // View tracking is intentionally inactive: no post_views table exists in the confirmed schema.
+  };
+
+  window.toggleLikeCurrent = async function(){
+    const reel=getVisibleReels()[state.currentIndex]; if(!reel) return;
+    if(!(await mdRequireLogin())) return;
+    if(!reel.id || !reel.userId){showToast('Likes are available on published community posts.');return;}
+    const existing=state.likedIds.includes(String(reel.id));
+    let result;
+    if(existing) result=await myDesireClient.from('likes').delete().eq('post_id',reel.id).eq('user_id',myDesireUser.id);
+    else result=await myDesireClient.from('likes').insert({post_id:reel.id,user_id:myDesireUser.id});
+    if(result.error){showToast('Like could not be saved: '+result.error.message);return;}
+    if(existing) state.likedIds=state.likedIds.filter(x=>String(x)!==String(reel.id)); else state.likedIds.push(String(reel.id));
+    reel.likes=Math.max(0,(reel.likes||0)+(existing?-1:1));
+    renderFeed();
+  };
+  window.doubleTapLike = window.toggleLikeCurrent;
+
+  window.toggleFollowCurrent = async function(){
+    const reel=getVisibleReels()[state.currentIndex]; if(!reel) return;
+    if(!(await mdRequireLogin())) return;
+    if(!reel.userId){showToast('This sample creator is not a registered account yet.');return;}
+    if(reel.userId===myDesireUser.id){showToast('This is your own post.');return;}
+    const {data,error}=await myDesireClient.from('follows').select('id').eq('follower_id',myDesireUser.id).eq('following_id',reel.userId).maybeSingle();
+    if(error){showToast('Could not check follow status: '+error.message);return;}
+    const result=data ? await myDesireClient.from('follows').delete().eq('id',data.id) : await myDesireClient.from('follows').insert({follower_id:myDesireUser.id,following_id:reel.userId});
+    if(result.error){showToast('Follow update failed: '+result.error.message);return;}
+    await mdRefreshSocial(); showToast(data?'Unfollowed creator':'You are now following this creator');
+  };
+
+  window.openCommentsModal = async function(){
+    const r=getVisibleReels()[state.currentIndex]; if(!r) return;
+    if(!(await mdRequireLogin())) return;
+    if(!r.userId){showToast('Comments are available on published community posts.');return;}
+    const {data,error}=await myDesireClient.from('post_comments').select('id,user_id,content,created_at').eq('post_id',r.id).order('created_at',{ascending:true}).limit(100);
+    if(error){showToast('Could not load comments: '+error.message);return;}
+    const rows=data||[];
+    const userIds=[...new Set(rows.map(x=>x.user_id))];
+    const profiles=userIds.length ? await myDesireClient.from('profiles').select('id,username,full_name').in('id',userIds) : {data:[]};
+    const names=new Map((profiles.data||[]).map(p=>[p.id,p.username||p.full_name||'Member']));
+    const items=rows.map(c=>`<div class="card" style="padding:10px;margin-bottom:8px;"><div style="font-size:12px;font-weight:700;color:var(--accent);">@${mdEscape(names.get(c.user_id)||'member')}</div><div style="font-size:13px;white-space:pre-wrap;">${mdEscape(c.content)}</div></div>`).join('') || '<p style="color:var(--muted);font-size:13px;margin-bottom:10px;">No comments yet. Start the conversation!</p>';
+    openModal(`<h3 style="margin-bottom:10px;">Comments (${rows.length})</h3><div style="max-height:45vh;overflow:auto;">${items}</div><div style="display:flex;gap:8px;margin-top:10px;"><input class="input" id="newCommentInput" maxlength="2000" placeholder="Write a thoughtful reply..."/><button class="btn-secondary" onclick="addComment()">Post</button></div>`);
+  };
+  window.addComment = async function(){
+    const input=document.getElementById('newCommentInput'); const body=(input?.value||'').trim(); if(!body) return;
+    const r=getVisibleReels()[state.currentIndex]; if(!r || !(await mdRequireLogin())) return;
+    const {error}=await myDesireClient.from('post_comments').insert({post_id:r.id,user_id:myDesireUser.id,content:body});
+    if(error){showToast('Comment was not saved: '+error.message);return;}
+    showToast('Comment posted'); await mdRefreshSocial(); await openCommentsModal();
+  };
+
+  window.renderInbox = async function(){
+    const host=document.getElementById('inboxList'); if(!host) return;
+    if(!myDesireClient || !myDesireUser){host.innerHTML='<div class="card">Log in to view your community activity.<button class="btn-primary" style="margin-top:10px" onclick="openAccount()">Connect / Log in</button></div>';return;}
+    host.innerHTML='<div class="card">Loading your notifications…</div>';
+    const {data,error}=await myDesireClient.from('notifications')
+      .select('id,actor_id,recipient_id,post_id,type,is_read,created_at')
+      .eq('recipient_id',myDesireUser.id).order('created_at',{ascending:false}).limit(40);
+    if(error){host.innerHTML=`<div class="card">Could not load notifications.<p style="font-size:12px;margin-top:6px;">${mdEscape(error.message)}</p></div>`;return;}
+    const notifications=data||[]; mdUnreadCount=notifications.filter(n=>!n.is_read).length;
+    const actors=[...new Set(notifications.map(n=>n.actor_id).filter(Boolean))];
+    const pRes=actors.length?await myDesireClient.from('profiles').select('id,username,full_name').in('id',actors):{data:[]};
+    const names=new Map((pRes.data||[]).map(p=>[p.id,'@'+(p.username||p.full_name||'member')]));
+    const typeLabels={like:'liked your post',post_like:'liked your post',comment:'commented on your post',post_comment:'commented on your post',follow:'started following you',new_follower:'started following you'};
+    const notifHtml=notifications.map(n=>{
+      const actor=mdEscape(names.get(n.actor_id)||'A MY DESIRE member');
+      const description=mdEscape(typeLabels[n.type]||String(n.type||'sent you an update').replace(/[_-]/g,' '));
+      return `<div class="card" style="margin-bottom:8px;${n.is_read?'opacity:.7':''}"><div style="display:flex;justify-content:space-between;gap:8px;"><strong style="color:var(--accent);font-size:13px;">${actor}</strong><span style="font-size:11px;color:var(--muted);">${new Date(n.created_at).toLocaleString()}</span></div><div style="font-size:13px;margin-top:4px;">${description}</div>${!n.is_read?`<button class="btn-secondary" style="margin-top:7px" onclick="mdMarkNotification('${n.id}')">Mark read</button>`:''}</div>`;
+    }).join('')||'<div class="card">No notifications yet. Likes, comments and new followers will appear here.</div>';
+    host.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><h3>Notifications ${mdUnreadCount?`(${mdUnreadCount} new)`:''}</h3><button class="btn-secondary" onclick="mdMarkAllNotifications()">Mark all read</button></div>${notifHtml}<div class="card" style="margin-top:14px;"><strong>Private messaging</strong><p style="font-size:12px;color:var(--muted);margin-top:5px;">Private messaging is not connected yet. We will add it after its database table and security policies are installed.</p></div>`;
+  };
+  window.mdMarkNotification=async function(id){const {error}=await myDesireClient.from('notifications').update({is_read:true}).eq('id',id).eq('recipient_id',myDesireUser.id);if(error)showToast(error.message);await renderInbox();};
+  window.mdMarkAllNotifications=async function(){const {error}=await myDesireClient.from('notifications').update({is_read:true}).eq('recipient_id',myDesireUser.id).eq('is_read',false);if(error)showToast(error.message);await renderInbox();};
+  const mdOriginalLoadPosts=window.loadSupabasePosts;
+  window.loadSupabasePosts=async function(){if(typeof mdOriginalLoadPosts==='function') await mdOriginalLoadPosts();await mdRefreshSocial();};
+  const mdOriginalSignOut=window.signOutMyDesire;
+  window.signOutMyDesire=async function(){if(typeof mdOriginalSignOut==='function') await mdOriginalSignOut();mdSocialReady=false;state.likedIds=[];state.following=[];};
+
+  // Keep activity view fresh when opened and update navigation label.
+  const inboxNav=document.getElementById('nav-inbox'); if(inboxNav){const spans=inboxNav.querySelectorAll('span');if(spans.length>1)spans[1].textContent='Activity';}
+  const inboxTitle=document.querySelector('#screen-inbox h2'); if(inboxTitle) inboxTitle.textContent='Notifications & Messages';
+  window.addEventListener('focus',()=>{if(myDesireClient&&myDesireUser&&document.getElementById('screen-inbox')?.classList.contains('active'))renderInbox();});
+})();
+
+</script>
+
+<script>
+(function(){
+  const splash = document.getElementById('myDesireSplash');
+  if (!splash) return;
+  const dismiss = function(){
+    splash.classList.add('leaving');
+    window.setTimeout(function(){ if (splash.isConnected) splash.remove(); }, 750);
+  };
+  // Independent hard failsafe; never wait for Supabase, LiveKit or any CDN.
+  window.setTimeout(dismiss, 5000);
+  window.addEventListener('load', function(){ window.setTimeout(dismiss, 250); }, {once:true});
+})();
+</script>
+
+<script>
+/* Independent Create camera: no LiveKit credentials or LiveKit APIs used. */
+function openCreateNativeCamera(mediaType, facing){
+  const suffix = facing === 'user' ? 'Front' : 'Rear';
+  const id = 'create' + (mediaType === 'video' ? 'Video' : 'Photo') + suffix + 'Capture';
+  const input = document.getElementById(id);
+  if (!input) { showToast('Phone camera control is unavailable.'); return; }
+  // Reset so selecting/capturing the same file twice still fires change.
+  input.value = '';
+  input.click();
+}
+
+let myDesireCreateStream=null, myDesireCreateFacing='environment', myDesireCreateRecorder=null, myDesireCreateChunks=[];
+async function startCreateCamera(facing){
+  const video=document.getElementById('createCameraVideo'), hint=document.getElementById('createCameraHint');
+  const status=document.getElementById('createCameraStatus');
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.isSecureContext){
+    if(status) status.textContent='Camera needs the secure HTTPS My Desire website in Chrome.';
+    showToast('Open My Desire using its HTTPS website to use the camera.'); return;
+  }
+  try{
+    if(myDesireCreateRecorder && myDesireCreateRecorder.state!=='inactive') myDesireCreateRecorder.stop();
+    if(myDesireCreateStream) myDesireCreateStream.getTracks().forEach(t=>t.stop());
+    myDesireCreateFacing=facing;
+    myDesireCreateStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing}},audio:false});
+    video.srcObject=myDesireCreateStream; video.style.display='block'; hint.style.display='none'; await video.play();
+    document.getElementById('createTakePhotoBtn').disabled=false;
+    document.getElementById('createRecordBtn').disabled=!window.MediaRecorder;
+    if(status) status.textContent=(facing==='user'?'Front':'Rear')+' camera is ready. Live Studio is not involved.';
+  }catch(e){
+    if(myDesireCreateStream) myDesireCreateStream.getTracks().forEach(t=>t.stop()); myDesireCreateStream=null;
+    if(status) status.textContent='Camera could not start: '+(e.message||e.name)+'. Check Chrome camera permission for this website.';
+    showToast('Camera access failed. Check this website camera permission.');
+  }
+}
+function stopCreateCamera(){
+  if(myDesireCreateRecorder && myDesireCreateRecorder.state!=='inactive') myDesireCreateRecorder.stop();
+  if(myDesireCreateStream) myDesireCreateStream.getTracks().forEach(t=>t.stop()); myDesireCreateStream=null;
+  const v=document.getElementById('createCameraVideo'); if(v){v.pause();v.srcObject=null;v.style.display='none';}
+  const h=document.getElementById('createCameraHint'); if(h) h.style.display='block';
+  const photo=document.getElementById('createTakePhotoBtn'); if(photo) photo.disabled=true;
+  const rec=document.getElementById('createRecordBtn'); if(rec){rec.disabled=true;rec.textContent='● Record Video';}
+  const st=document.getElementById('createCameraStatus'); if(st) st.textContent='Camera stopped.';
+}
+async function captureCreatePhoto(){
+  const v=document.getElementById('createCameraVideo'); if(!myDesireCreateStream||!v.videoWidth){showToast('Start a camera first.');return;}
+  const c=document.createElement('canvas'); c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+  const blob=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',0.92)); if(!blob){showToast('Could not capture photo.');return;}
+  pendingMediaFile=new File([blob],'mydesire-photo-'+Date.now()+'.jpg',{type:'image/jpeg'}); pendingPhotoDataUrl=c.toDataURL('image/jpeg',0.85);
+  const wrap=document.getElementById('photoPreviewWrap');
+  wrap.innerHTML='<img id="photoPreviewImg" alt="Captured photo" src="'+pendingPhotoDataUrl+'" style="width:100%;max-height:260px;object-fit:contain;"><button type="button" class="remove-photo-btn" onclick="clearPickedPhoto()">✕ Remove Photo</button>';wrap.style.display='block';
+  const st=document.getElementById('createCameraStatus');if(st)st.textContent='Photo captured and ready to publish.';showToast('Photo captured. Add a caption and publish.');
+}
+function toggleCreateRecording(){
+  if(!myDesireCreateStream){showToast('Start the front or rear camera first.');return;}
+  const button=document.getElementById('createRecordBtn');
+  if(myDesireCreateRecorder&&myDesireCreateRecorder.state==='recording'){myDesireCreateRecorder.stop();button.textContent='● Record Video';return;}
+  try{
+    const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+    myDesireCreateChunks=[];myDesireCreateRecorder=new MediaRecorder(myDesireCreateStream,mime?{mimeType:mime}:{});
+    myDesireCreateRecorder.ondataavailable=e=>{if(e.data&&e.data.size)myDesireCreateChunks.push(e.data);};
+    myDesireCreateRecorder.onstop=()=>{
+      const type=myDesireCreateRecorder.mimeType||'video/webm',blob=new Blob(myDesireCreateChunks,{type});
+      pendingMediaFile=new File([blob],'mydesire-video-'+Date.now()+'.webm',{type});pendingPhotoDataUrl='';
+      const wrap=document.getElementById('photoPreviewWrap');wrap.innerHTML='<video controls playsinline style="width:100%;max-height:260px;object-fit:contain;background:#000" src="'+URL.createObjectURL(blob)+'"></video><button type="button" class="remove-photo-btn" onclick="clearPickedPhoto()">✕ Remove Video</button>';wrap.style.display='block';
+      const st=document.getElementById('createCameraStatus');if(st)st.textContent='Video recorded and ready to publish.';button.textContent='● Record Video';showToast('Video recorded. Add a caption and publish.');
+    };
+    myDesireCreateRecorder.start();button.textContent='■ Stop Recording';const st=document.getElementById('createCameraStatus');if(st)st.textContent='Recording… tap Stop Recording when finished.';
+  }catch(e){showToast('Video recording is not supported by this browser: '+e.message);}
+}
+(function(){const original=window.switchScreen;if(typeof original==='function')window.switchScreen=function(name){if(name!=='create'&&myDesireCreateStream)stopCreateCamera();return original.apply(this,arguments);};})();
+</script>
+
+
+
+
+
+
+
+
+<style id="my-desire-desktop-shorts-audio-fix">
+  /* Desktop and mobile Shorts controls: keep the sound rail above the video layer. */
+  #screen-home .reel-stage .reel-overlay,
+  #screen-home .reel-stage .action-rail { position:relative; z-index:50 !important; pointer-events:auto !important; }
+  #screen-home .reel-stage .action-rail button,
+  #screen-home #shortsSoundBtn { position:relative; z-index:51 !important; pointer-events:auto !important; cursor:pointer !important; opacity:1 !important; visibility:visible !important; }
+  #screen-home #reelVideoBg { pointer-events:none !important; }
+</style>
+<script id="my-desire-desktop-shorts-audio-fix-js">
+(function () {
+  'use strict';
+  var KEY = 'mydesire_shorts_audio_enabled_v1';
+  var audioEnabled = false;
+  try { audioEnabled = localStorage.getItem(KEY) === '1'; } catch (_) {}
+
+  function getVideo() { return document.getElementById('reelVideoBg'); }
+  function updateButton() {
+    var button = document.getElementById('shortsSoundBtn');
+    var label = document.getElementById('shortsSoundLabel');
+    if (!button) return;
+    button.disabled = false;
+    button.style.pointerEvents = 'auto';
+    button.style.opacity = '1';
+    button.textContent = audioEnabled ? '\u{1F50A}' : '\u{1F507}';
+    button.setAttribute('aria-label', audioEnabled ? 'Mute sound' : 'Turn sound on');
+    button.title = audioEnabled ? 'Mute sound' : 'Turn sound on';
+    if (label) label.textContent = audioEnabled ? 'Sound on' : 'Muted';
+  }
+  function applyAudioState() {
+    var video = getVideo();
+    if (!video) return;
+    // The old player kept the HTML muted attribute/defaultMuted flag set for autoplay.
+    // Clear both so a deliberate desktop click can enable audio reliably.
+    video.defaultMuted = false;
+    video.removeAttribute('muted');
+    video.muted = !audioEnabled;
+    video.volume = audioEnabled ? 1 : 0;
+    updateButton();
+  }
+  function playFromGesture() {
+    var video = getVideo();
+    if (!video) return;
+    applyAudioState();
+    // This is called synchronously from the real button click to satisfy browser policy.
+    var result;
+    try { result = video.play(); } catch (error) { result = Promise.reject(error); }
+    if (result && typeof result.catch === 'function') {
+      result.catch(function () {
+        audioEnabled = false;
+        try { localStorage.setItem(KEY, '0'); } catch (_) {}
+        applyAudioState();
+        if (typeof window.showToast === 'function') window.showToast('The browser blocked Shorts audio. Check Chrome site sound permission.');
+      });
+    }
+  }
+
+  // Capture before the old inline onclick handler, preventing its older toggle logic
+  // from toggling the sound state a second time.
+  document.addEventListener('click', function (event) {
+    var target = event.target && event.target.closest ? event.target.closest('#shortsSoundBtn') : null;
+    if (!target) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.stopImmediatePropagation) event.stopImmediatePropagation();
+    audioEnabled = !audioEnabled;
+    try { localStorage.setItem(KEY, audioEnabled ? '1' : '0'); } catch (_) {}
+    playFromGesture();
+  }, true);
+
+  function bindVideo() {
+    var video = getVideo();
+    if (!video || video.dataset.mdDesktopAudioBound === '1') return;
+    video.dataset.mdDesktopAudioBound = '1';
+    ['loadedmetadata', 'loadeddata', 'canplay', 'playing'].forEach(function (name) {
+      video.addEventListener(name, applyAudioState, true);
+    });
+    applyAudioState();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindVideo, { once: true });
+  } else {
+    bindVideo();
+  }
+  // Shorts renderer can replace video sources; re-apply the chosen sound state after each change.
+  var observer = new MutationObserver(function () { bindVideo(); applyAudioState(); });
+  if (document.documentElement) observer.observe(document.documentElement, { childList: true, subtree: true });
+  updateButton();
+})();
+</script>
+
+</body>
+</html>
