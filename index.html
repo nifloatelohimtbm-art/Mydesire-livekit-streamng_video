@@ -1162,7 +1162,11 @@
   }
 
   function renderProfile() {
-    const myReels = state.reels.filter(r => r.creator === "@you.creator");
+    // A member's profile is based on their authenticated Supabase user ID,
+    // not a hard-coded demo username.
+    const myReels = myDesireUser
+      ? state.reels.filter(r => r.userId === myDesireUser.id)
+      : [];
     const likedReels = state.reels.filter(r => state.likedIds.includes(r.id));
     const savedReels = state.reels.filter(r => state.savedIds.includes(r.id));
 
