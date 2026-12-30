@@ -2,6 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "www",
   "compatibility_date": "2026-12-30",
+  "previews": {},
   "assets": {
     "directory": ".",
     "not_found_handling": "single-page-application"
