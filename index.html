@@ -1966,9 +1966,15 @@ function loadMyDesireSupabaseLibrary() {
 window.setTimeout(() => {
   loadMyDesireSupabaseLibrary().catch(error => {
     console.error('MY DESIRE cloud startup failed:', error);
-    document.getElementById('reelTitle').textContent = 'Cloud connection unavailable';
-    document.getElementById('reelDesc').textContent = 'MY DESIRE needs an internet connection to load posts and account features. Tap Connect to retry.';
-    showToast('MY DESIRE could not connect to its online services. Please retry the connection.');
+    // A failed CDN must never leave the full-screen auth gate covering the app.
+    if (typeof mdHideGate === 'function') mdHideGate();
+    const title = document.getElementById('reelTitle');
+    const description = document.getElementById('reelDesc');
+    if (title) title.textContent = 'Cloud connection unavailable';
+    if (description) description.textContent = 'The online service could not connect. You can still move around the app; tap Connect to retry sign-in.';
+    const account = document.getElementById('accountPill');
+    if (account) account.textContent = 'Retry connection';
+    showToast('Cloud connection failed. The app controls remain available; retry sign-in when connected.');
   });
 }, 900);
 // Replace the local-only photo picker with a real image/video picker.
