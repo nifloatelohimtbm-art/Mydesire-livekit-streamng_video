@@ -808,31 +808,34 @@
     }
   ];
 
-  let state = JSON.parse(localStorage.getItem("mydesire_state_v3") || "null") || {
-    reels: DEFAULT_REELS,
-    likedIds: [],
-    savedIds: [],
-    following: ["@amara.builds"],
-    blockedCreators: [],
-    reports: [],
+  // Cloud-first state: social posts and inbox content must come from Supabase, never seeded browser demo data.
+  const savedUiState = (() => {
+    try { return JSON.parse(localStorage.getItem("mydesire_ui_state_v4") || "null") || {}; }
+    catch (_) { return {}; }
+  })();
+  let state = {
+    reels: [],
+    likedIds: Array.isArray(savedUiState.likedIds) ? savedUiState.likedIds : [],
+    savedIds: Array.isArray(savedUiState.savedIds) ? savedUiState.savedIds : [],
+    following: Array.isArray(savedUiState.following) ? savedUiState.following : [],
+    blockedCreators: Array.isArray(savedUiState.blockedCreators) ? savedUiState.blockedCreators : [],
+    reports: Array.isArray(savedUiState.reports) ? savedUiState.reports : [],
     currentIndex: 0,
-    feedMode: "foryou",
-    showCC: true,
-    discoverCat: "All",
-    profileTab: "videos",
-    inbox: [
-      { id: 1, from: "@amara.builds", text: "Welcome to My Desire! Try uploading a photo in Create Studio (+).", time: "2m ago" },
-      { id: 2, from: "@kemi.mindset", text: "Liked your saved collection on Mindset & Focus.", time: "1h ago" }
-    ]
+    feedMode: savedUiState.feedMode || "foryou",
+    showCC: savedUiState.showCC !== false,
+    discoverCat: savedUiState.discoverCat || "All",
+    profileTab: savedUiState.profileTab || "videos",
+    inbox: []
   };
 
   let pendingPhotoDataUrl = "";
 
   function saveState() {
     try {
-      localStorage.setItem("mydesire_state_v3", JSON.stringify(state));
+      const { reels, inbox, ...uiPreferences } = state;
+      localStorage.setItem("mydesire_ui_state_v4", JSON.stringify(uiPreferences));
     } catch (err) {
-      showToast("Storage full—try a smaller photo or reset demo data");
+      showToast("Could not save local display preferences.");
     }
   }
 
@@ -889,14 +892,27 @@
       const f = list.filter(r => state.following.includes(r.creator));
       if (f.length) list = f;
     }
-    return list.length ? list : state.reels;
+    return list;
   }
 
   function renderFeed() {
     const list = getVisibleReels();
     if (state.currentIndex >= list.length) state.currentIndex = 0;
     const reel = list[state.currentIndex];
-    if (!reel) return;
+    if (!reel) {
+      document.getElementById("reelTitle").textContent = "Loading MY DESIRE community...";
+      document.getElementById("reelDesc").textContent = "Connecting to your online community. Real posts will appear here.";
+      document.getElementById("reelCreator").textContent = "@mydesire";
+      document.getElementById("reelMatchScore").textContent = "MY DESIRE";
+      document.getElementById("reelTags").innerHTML = "";
+      const emptyCC = document.getElementById("reelCC");
+      if (emptyCC) emptyCC.style.display = "none";
+      const emptyPhoto = document.getElementById("reelPhotoBg");
+      const emptyCanvas = document.getElementById("reelCanvas");
+      if (emptyPhoto) emptyPhoto.style.display = "none";
+      if (emptyCanvas) emptyCanvas.style.display = "none";
+      return;
+    }
 
     const photoBg = document.getElementById("reelPhotoBg");
     const canvasEl = document.getElementById("reelCanvas");
@@ -1170,11 +1186,13 @@
 
   function resetDemoData() {
     localStorage.removeItem("mydesire_state_v3");
+    localStorage.removeItem("mydesire_ui_state_v4");
     location.reload();
   }
 
   function deleteAccountData() {
     localStorage.removeItem("mydesire_state_v3");
+    localStorage.removeItem("mydesire_ui_state_v4");
     showToast("Local account data deleted");
     setTimeout(() => location.reload(), 900);
   }
@@ -1766,7 +1784,7 @@ window.retryMyDesireConnection = async function() {
     closeModal();
     openAccount();
   } catch (error) {
-    showToast('MY DESIRE cloud service is not connected yet. The app remains available in local mode.');
+    showToast('MY DESIRE cloud service is not connected. Check your internet and retry.');
     console.info('MY DESIRE cloud connection deferred:', error?.message || error);
   }
 };
@@ -1942,7 +1960,12 @@ function loadMyDesireSupabaseLibrary() {
 }
 // Give the browser time to paint the app first; cloud initialization runs in the background.
 window.setTimeout(() => {
-  loadMyDesireSupabaseLibrary().catch(error => console.info('MY DESIRE opened in offline/local mode:', error.message));
+  loadMyDesireSupabaseLibrary().catch(error => {
+    console.error('MY DESIRE cloud startup failed:', error);
+    document.getElementById('reelTitle').textContent = 'Cloud connection unavailable';
+    document.getElementById('reelDesc').textContent = 'MY DESIRE needs an internet connection to load posts and account features. Tap Connect to retry.';
+    showToast('MY DESIRE could not connect to its online services. Please retry the connection.');
+  });
 }, 900);
 // Replace the local-only photo picker with a real image/video picker.
 function handlePhotoPick(event) {
