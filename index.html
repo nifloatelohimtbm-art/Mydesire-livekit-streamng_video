@@ -292,7 +292,7 @@
     }
   
     /* Private membership gate */
-    #authGate{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,#07111f 0%,#101a2c 55%,#07111f 100%);overflow-y:auto}
+    #authGate{position:absolute;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,#07111f 0%,#101a2c 55%,#07111f 100%);overflow-y:auto}
     #authGate .gate-card{width:100%;max-width:440px;background:#111625;border:1px solid rgba(245,158,11,.35);border-radius:20px;padding:24px;text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.4)}
     #authGate .gate-brand{font-size:22px;font-weight:900;letter-spacing:.5px;color:var(--gold);margin-bottom:8px}
     #authGate .gate-copy{font-size:13px;color:var(--muted);line-height:1.6;margin:10px 0 18px}
@@ -365,7 +365,7 @@
   @media(min-width:700px){.app-shell{max-width:480px;border-left:1px solid rgba(255,255,255,.06);border-right:1px solid rgba(255,255,255,.06)}}
 
   
-  /* MY DESIRE 15-second opening screen */
+  /* MY DESIRE 5-second opening screen */
   #myDesireSplash{
     position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;
     align-items:center;justify-content:center;overflow:hidden;
@@ -426,7 +426,7 @@
 </head>
 <body>
 
-<div id="myDesireSplash" role="status" aria-label="MY DESIRE is starting">
+<div id="myDesireSplash" role="status" aria-label="MY DESIRE is starting" style="display:none!important">
   <svg class="splash-mark" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="MY DESIRE logo">
     <defs>
       <linearGradient id="myDesireSplashGrad" x1="12" y1="10" x2="108" y2="110" gradientUnits="userSpaceOnUse">
@@ -808,31 +808,34 @@
     }
   ];
 
-  let state = JSON.parse(localStorage.getItem("mydesire_state_v3") || "null") || {
-    reels: DEFAULT_REELS,
-    likedIds: [],
-    savedIds: [],
-    following: ["@amara.builds"],
-    blockedCreators: [],
-    reports: [],
+  // Cloud-first state: social posts and inbox content must come from Supabase, never seeded browser demo data.
+  const savedUiState = (() => {
+    try { return JSON.parse(localStorage.getItem("mydesire_ui_state_v4") || "null") || {}; }
+    catch (_) { return {}; }
+  })();
+  let state = {
+    reels: [],
+    likedIds: Array.isArray(savedUiState.likedIds) ? savedUiState.likedIds : [],
+    savedIds: Array.isArray(savedUiState.savedIds) ? savedUiState.savedIds : [],
+    following: Array.isArray(savedUiState.following) ? savedUiState.following : [],
+    blockedCreators: Array.isArray(savedUiState.blockedCreators) ? savedUiState.blockedCreators : [],
+    reports: Array.isArray(savedUiState.reports) ? savedUiState.reports : [],
     currentIndex: 0,
-    feedMode: "foryou",
-    showCC: true,
-    discoverCat: "All",
-    profileTab: "videos",
-    inbox: [
-      { id: 1, from: "@amara.builds", text: "Welcome to My Desire! Try uploading a photo in Create Studio (+).", time: "2m ago" },
-      { id: 2, from: "@kemi.mindset", text: "Liked your saved collection on Mindset & Focus.", time: "1h ago" }
-    ]
+    feedMode: savedUiState.feedMode || "foryou",
+    showCC: savedUiState.showCC !== false,
+    discoverCat: savedUiState.discoverCat || "All",
+    profileTab: savedUiState.profileTab || "videos",
+    inbox: []
   };
 
   let pendingPhotoDataUrl = "";
 
   function saveState() {
     try {
-      localStorage.setItem("mydesire_state_v3", JSON.stringify(state));
+      const { reels, inbox, ...uiPreferences } = state;
+      localStorage.setItem("mydesire_ui_state_v4", JSON.stringify(uiPreferences));
     } catch (err) {
-      showToast("Storage full—try a smaller photo or reset demo data");
+      showToast("Could not save local display preferences.");
     }
   }
 
@@ -889,14 +892,27 @@
       const f = list.filter(r => state.following.includes(r.creator));
       if (f.length) list = f;
     }
-    return list.length ? list : state.reels;
+    return list;
   }
 
   function renderFeed() {
     const list = getVisibleReels();
     if (state.currentIndex >= list.length) state.currentIndex = 0;
     const reel = list[state.currentIndex];
-    if (!reel) return;
+    if (!reel) {
+      document.getElementById("reelTitle").textContent = "Loading MY DESIRE community...";
+      document.getElementById("reelDesc").textContent = "Connecting to your online community. Real posts will appear here.";
+      document.getElementById("reelCreator").textContent = "@mydesire";
+      document.getElementById("reelMatchScore").textContent = "MY DESIRE";
+      document.getElementById("reelTags").innerHTML = "";
+      const emptyCC = document.getElementById("reelCC");
+      if (emptyCC) emptyCC.style.display = "none";
+      const emptyPhoto = document.getElementById("reelPhotoBg");
+      const emptyCanvas = document.getElementById("reelCanvas");
+      if (emptyPhoto) emptyPhoto.style.display = "none";
+      if (emptyCanvas) emptyCanvas.style.display = "none";
+      return;
+    }
 
     const photoBg = document.getElementById("reelPhotoBg");
     const canvasEl = document.getElementById("reelCanvas");
@@ -1146,7 +1162,11 @@
   }
 
   function renderProfile() {
-    const myReels = state.reels.filter(r => r.creator === "@you.creator");
+    // A member's profile is based on their authenticated Supabase user ID,
+    // not a hard-coded demo username.
+    const myReels = myDesireUser
+      ? state.reels.filter(r => r.userId === myDesireUser.id)
+      : [];
     const likedReels = state.reels.filter(r => state.likedIds.includes(r.id));
     const savedReels = state.reels.filter(r => state.savedIds.includes(r.id));
 
@@ -1170,11 +1190,13 @@
 
   function resetDemoData() {
     localStorage.removeItem("mydesire_state_v3");
+    localStorage.removeItem("mydesire_ui_state_v4");
     location.reload();
   }
 
   function deleteAccountData() {
     localStorage.removeItem("mydesire_state_v3");
+    localStorage.removeItem("mydesire_ui_state_v4");
     showToast("Local account data deleted");
     setTimeout(() => location.reload(), 900);
   }
@@ -1766,7 +1788,7 @@ window.retryMyDesireConnection = async function() {
     closeModal();
     openAccount();
   } catch (error) {
-    showToast('MY DESIRE cloud service is not connected yet. The app remains available in local mode.');
+    showToast('MY DESIRE cloud service is not connected. Check your internet and retry.');
     console.info('MY DESIRE cloud connection deferred:', error?.message || error);
   }
 };
@@ -1942,7 +1964,18 @@ function loadMyDesireSupabaseLibrary() {
 }
 // Give the browser time to paint the app first; cloud initialization runs in the background.
 window.setTimeout(() => {
-  loadMyDesireSupabaseLibrary().catch(error => console.info('MY DESIRE opened in offline/local mode:', error.message));
+  loadMyDesireSupabaseLibrary().catch(error => {
+    console.error('MY DESIRE cloud startup failed:', error);
+    // A failed CDN must never leave the full-screen auth gate covering the app.
+    if (typeof mdHideGate === 'function') mdHideGate();
+    const title = document.getElementById('reelTitle');
+    const description = document.getElementById('reelDesc');
+    if (title) title.textContent = 'Cloud connection unavailable';
+    if (description) description.textContent = 'The online service could not connect. You can still move around the app; tap Connect to retry sign-in.';
+    const account = document.getElementById('accountPill');
+    if (account) account.textContent = 'Retry connection';
+    showToast('Cloud connection failed. The app controls remain available; retry sign-in when connected.');
+  });
 }, 900);
 // Replace the local-only photo picker with a real image/video picker.
 function handlePhotoPick(event) {
@@ -2819,5 +2852,18 @@ function toggleCreateRecording(){
 })();
 </script>
 
+  <script src="/interaction-boot.js" defer></script>
+
+<script>
+/* Remove the opening layer so it cannot intercept taps on the app. */
+(function finishMyDesireSplash(){
+  const splash = document.getElementById('myDesireSplash');
+  if (!splash) return;
+  window.setTimeout(() => {
+    splash.classList.add('leaving');
+    window.setTimeout(() => splash.remove(), 800);
+  }, 5000);
+})();
+</script>
 </body>
 </html>
