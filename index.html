@@ -1879,7 +1879,7 @@ function updateAccountPill() {
   const el = document.getElementById('accountPill');
   if (el) el.textContent = myDesireUser ? 'Account' : (myDesireClient ? 'Log in' : 'Connect');
   const liveUrl = document.getElementById('liveWorkerUrl');
-  if (liveUrl) liveUrl.value = localStorage.getItem('mydesire_live_api_url') || 'https://wandering-math-4ab0.mydesirexyz.workers.dev';
+  if (liveUrl) liveUrl.value = localStorage.getItem('mydesire_live_api_url') || window.location.origin;
 }
 function myDesireRowToReel(p) {
   const name = p.profiles?.username || ('member-' + String(p.user_id || '').slice(0,6));
@@ -2100,13 +2100,13 @@ let myDesireActiveStreamId = null;
 let myDesireLiveMode = null;
 let myDesireLiveKit = null;
 function saveLiveApiUrl() {
-  const value = (document.getElementById('liveWorkerUrl')?.value || 'https://wandering-math-4ab0.mydesirexyz.workers.dev').trim().replace(/\/$/,'');
+  const value = (document.getElementById('liveWorkerUrl')?.value || window.location.origin).trim().replace(/\/$/,'');
   if (!/^https:\/\//i.test(value)) { showToast('Enter your HTTPS Cloudflare Worker URL'); return; }
   localStorage.setItem('mydesire_live_api_url',value);
   showToast('Live connection saved on this device');
 }
 async function liveApi(action,body={}) {
-  const base = (localStorage.getItem('mydesire_live_api_url') || 'https://wandering-math-4ab0.mydesirexyz.workers.dev').replace(/\/$/,'');
+  const base = (localStorage.getItem('mydesire_live_api_url') || window.location.origin).replace(/\/$/,'');
   if (!base) throw new Error('Save your Cloudflare Live Worker URL first.');
   if (!myDesireClient) throw new Error('Connect Supabase and log in first.');
   const {data,error} = await myDesireClient.auth.getSession();
